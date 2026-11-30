@@ -6,6 +6,9 @@
 //  Copyright © 2021 AppLovin Corporation. All rights reserved.
 //
 
+// Xcode puts resource_bundle_accessor.h on the header search path, so vendor
+// sources may import it explicitly.
+#import "resource_bundle_accessor.h"
 #import "ALResourceManager.h"
 
 @implementation ALResourceManager
