@@ -409,7 +409,8 @@ def _c_child_library(
         rule_kind,
         srcs,
         language_standard = None,
-        res_copts = None):
+        res_copts = None,
+        res_includes = None):
     child_attrs = dict(attrs)
 
     child_attrs["srcs"] = lists.flatten([srcs, attrs.get("srcs", [])])
@@ -420,6 +421,11 @@ def _c_child_library(
     if language_standard:
         child_copts.append("-std={}".format(language_standard))
     child_attrs["copts"] = child_copts
+
+    if res_includes:
+        child_includes = list(attrs.get("includes", []))
+        child_includes.extend(res_includes)
+        child_attrs["includes"] = child_includes
 
     return build_decls.new(
         rule_kind,
@@ -777,6 +783,7 @@ def _clang_target_build_file(repository_ctx, pkg_ctx, target):
             attrs["sdk_frameworks"] = sdk_framework_bzl_selects
 
         res_copts = []
+        res_includes = []
         res_objc_srcs = []
         res_objcxx_srcs = []
         if clang_apple_res_bundle_info and clang_apple_res_bundle_info.objc_accessor_hdr_label_name:
@@ -800,6 +807,11 @@ def _clang_target_build_file(repository_ctx, pkg_ctx, target):
                 clang_apple_res_bundle_info.objc_accessor_hdr_label_name,
             ))
 
+            # Xcode puts the header's directory on the search path; here it's named after the label.
+            res_includes.append(
+                clang_apple_res_bundle_info.objc_accessor_hdr_label_name,
+            )
+
         if clang_src_info.organized_srcs.objc_srcs or res_objc_srcs:
             child_name = "{}_objc".format(bzl_target_name)
             child_dep_names.append(child_name)
@@ -814,6 +826,7 @@ def _clang_target_build_file(repository_ctx, pkg_ctx, target):
                            res_objc_srcs,
                     language_standard = pkg_ctx.pkg_info.c_language_standard,
                     res_copts = res_copts,
+                    res_includes = res_includes,
                 ),
             )
         if clang_src_info.organized_srcs.objcxx_srcs:
@@ -830,6 +843,7 @@ def _clang_target_build_file(repository_ctx, pkg_ctx, target):
                            res_objcxx_srcs,
                     language_standard = pkg_ctx.pkg_info.cxx_language_standard,
                     res_copts = res_copts,
+                    res_includes = res_includes,
                 ),
             )
 
