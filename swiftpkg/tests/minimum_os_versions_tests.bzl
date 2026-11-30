@@ -220,6 +220,35 @@ def _by_platform_ignores_unsupported_dependency_platforms_test(ctx):
 
 by_platform_ignores_unsupported_dependency_platforms_test = unittest.make(_by_platform_ignores_unsupported_dependency_platforms_test)
 
+def _by_platform_clamps_declared_below_fallback_to_fallback_test(ctx):
+    env = unittest.begin(ctx)
+
+    # iOS fallback = 12.0.  A package declaring iOS 11 must yield 12.0,
+    # not 11.0: SwiftPM clamps to oldestSupportedVersion (12.0 for iOS).
+    actual = minimum_os_versions.by_platform(
+        _pkg_info(platforms = [_ios("11.0")]),
+    )
+
+    asserts.equals(env, "12.0", actual["ios"])
+
+    return unittest.end(env)
+
+by_platform_clamps_declared_below_fallback_to_fallback_test = unittest.make(_by_platform_clamps_declared_below_fallback_to_fallback_test)
+
+def _by_platform_keeps_declared_above_fallback_test(ctx):
+    env = unittest.begin(ctx)
+
+    # iOS fallback = 12.0.  A package declaring iOS 13 must yield 13.0.
+    actual = minimum_os_versions.by_platform(
+        _pkg_info(platforms = [_ios("13.0")]),
+    )
+
+    asserts.equals(env, "13.0", actual["ios"])
+
+    return unittest.end(env)
+
+by_platform_keeps_declared_above_fallback_test = unittest.make(_by_platform_keeps_declared_above_fallback_test)
+
 def _is_higher_compares_numerically_test(ctx):
     env = unittest.begin(ctx)
 
@@ -415,6 +444,8 @@ def minimum_os_versions_test_suite():
         by_platform_uses_dependency_fallback_when_platform_absent_test,
         by_platform_adopts_platform_declared_only_by_dependency_test,
         by_platform_ignores_unsupported_dependency_platforms_test,
+        by_platform_clamps_declared_below_fallback_to_fallback_test,
+        by_platform_keeps_declared_above_fallback_test,
         is_higher_compares_numerically_test,
         for_targets_raises_only_importing_targets_test,
         for_targets_uses_package_maximum_for_unknown_product_test,
