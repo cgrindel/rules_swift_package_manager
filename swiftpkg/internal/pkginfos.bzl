@@ -473,7 +473,8 @@ def _new_target_from_json_maps(
         pkg_path,
         collect_src_info,
         enabled_traits = None,
-        hdr_dir_cache = None):
+        hdr_dir_cache = None,
+        tools_version = None):
     if enabled_traits == None:
         enabled_traits = []
     target_name = dump_map["name"]
@@ -547,6 +548,24 @@ def _new_target_from_json_maps(
     sources = desc_map["sources"]
     source_paths = dump_map.get("sources")
     public_hdrs_path = dump_map.get("publicHeadersPath")
+
+    # Like Xcode (SwiftPM's xcprivacyCopied rule), bundle .xcprivacy files without a `resources` entry.
+    if collect_src_info and tools_version and \
+       int(tools_version.split(".")[0]) >= 6 and \
+       module_type in [module_types.swift, module_types.clang]:
+        declared_paths = [r.path for r in sets.to_list(resources_set)]
+        for p in repository_files.list_files_under(
+            repository_ctx,
+            target_path,
+            exclude_paths = exclude_paths,
+            exclude_directories = True,
+            by_name = "*.xcprivacy",
+        ):
+            if not [d for d in declared_paths if p == d or p.startswith(d + "/")]:
+                sets.insert(resources_set, _new_resource(
+                    path = p,
+                    rule = _new_resource_rule(copy = True),
+                ))
 
     swift_src_info = None
     clang_src_info = None
@@ -856,6 +875,7 @@ def _new_from_parsed_json(
             collect_src_info = collect_src_info,
             enabled_traits = enabled_traits,
             hdr_dir_cache = hdr_dir_cache,
+            tools_version = tools_version,
         )
         targets.append(target)
 
