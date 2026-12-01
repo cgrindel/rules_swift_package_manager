@@ -16,7 +16,7 @@ runs:
         # Print used Xcode version
         xcode-select -print-path
         xcodebuild -version
-    - uses: cgrindel/gha_set_up_bazel@a78e5268dbe8598f9b279e13050e27f0b2f83835 # v2.0.27
+    - uses: cgrindel/gha_set_up_bazel@ca0e9b9d510cf2a4a9dfe3e82a458c0f94c335c8 # v2.0.28
     - name: Update local.bazelrc with macOS Flags
       shell: bash
       run: |
