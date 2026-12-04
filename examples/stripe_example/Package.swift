@@ -7,7 +7,7 @@ let package = Package(
     dependencies: [
         .package(
             url: "https://github.com/stripe/stripe-ios-spm.git",
-            from: "26.16.1"
+            from: "27.0.0"
         ),
     ]
 )
