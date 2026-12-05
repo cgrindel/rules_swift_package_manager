@@ -613,6 +613,7 @@ def _new_target_from_json_maps(
                 public_hdrs_path = public_hdrs_path,
                 exclude_paths = exclude_paths,
                 other_hdr_srch_paths = [],
+                hdr_dir_cache = hdr_dir_cache,
             )
 
     return _new_target(
@@ -1430,7 +1431,9 @@ def _detect_frameworks_from_sources(repository_ctx, srcs):
     return sorted(sets.to_list(frameworks_set))
 
 def _hdr_paths_under(repository_ctx, abs_dir, pkg_path, cache = None):
-    """Header files under `abs_dir` relative to `pkg_path`; empty if it does not exist.
+    """Returns header files under `abs_dir`, relative to `pkg_path`.
+
+    Returns an empty list if `abs_dir` does not exist.
 
     Args:
         repository_ctx: The repository context.
@@ -1644,7 +1647,12 @@ def _new_clang_src_info_from_sources(
 
     for ehd in extra_hdr_dirs:
         abs_ehd = paths.normalize(paths.join(pkg_path, ehd))
-        srcs.extend(_hdr_paths_under(repository_ctx, abs_ehd, pkg_path, hdr_dir_cache))
+        srcs.extend(_hdr_paths_under(
+            repository_ctx,
+            abs_ehd,
+            pkg_path,
+            hdr_dir_cache,
+        ))
 
     # Remove any hdrs from the srcs
     srcs_set = sets.make(srcs)
