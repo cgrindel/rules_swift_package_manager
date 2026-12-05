@@ -472,7 +472,8 @@ def _new_target_from_json_maps(
         product_memberships,
         pkg_path,
         collect_src_info,
-        enabled_traits = None):
+        enabled_traits = None,
+        hdr_dir_cache = None):
     if enabled_traits == None:
         enabled_traits = []
     target_name = dump_map["name"]
@@ -579,6 +580,7 @@ def _new_target_from_json_maps(
             public_hdrs_path = public_hdrs_path,
             exclude_paths = exclude_paths,
             other_hdr_srch_paths = other_hdr_srch_paths,
+            hdr_dir_cache = hdr_dir_cache,
         )
         if objc_files.has_objc_srcs(sources):
             objc_src_info = _new_objc_src_info_from_sources(
@@ -827,6 +829,9 @@ def _new_from_parsed_json(
     enabled_traits = _enabled_traits_from_dump_manifest(dump_manifest)
 
     pkg_path = desc_manifest["path"]
+
+    # Targets of a package often share header search paths; list each once.
+    hdr_dir_cache = {}
     targets = []
     for target_map in dump_manifest["targets"]:
         tname = target_map["name"]
@@ -849,6 +854,7 @@ def _new_from_parsed_json(
             pkg_path = pkg_path,
             collect_src_info = collect_src_info,
             enabled_traits = enabled_traits,
+            hdr_dir_cache = hdr_dir_cache,
         )
         targets.append(target)
 
@@ -1423,6 +1429,33 @@ def _detect_frameworks_from_sources(repository_ctx, srcs):
 
     return sorted(sets.to_list(frameworks_set))
 
+def _hdr_paths_under(repository_ctx, abs_dir, pkg_path, cache = None):
+    """Header files under `abs_dir` relative to `pkg_path`; empty if it does not exist.
+
+    Args:
+        repository_ctx: The repository context.
+        abs_dir: Absolute path to the directory to search.
+        pkg_path: Package root used to relativize the results.
+        cache: Optional `dict` shared across calls for the same package; avoids
+            repeated `test -e` and `find` processes for the same directory.
+
+    Returns:
+        A `list` of relative header paths, or an empty list.
+    """
+    key = (abs_dir, pkg_path)
+    if cache != None and key in cache:
+        return cache[key]
+    result = []
+    if repository_files.path_exists(repository_ctx, abs_dir):
+        result = [
+            clang_files.relativize(hp, pkg_path)
+            for hp in repository_files.list_files_under(repository_ctx, abs_dir)
+            if clang_files.is_hdr(hp)
+        ]
+    if cache != None:
+        cache[key] = result
+    return result
+
 def _new_clang_src_info_from_sources(
         repository_ctx,
         pkg_path,
@@ -1431,7 +1464,8 @@ def _new_clang_src_info_from_sources(
         source_paths,
         public_hdrs_path,
         exclude_paths,
-        other_hdr_srch_paths = []):
+        other_hdr_srch_paths = [],
+        hdr_dir_cache = None):
     # Absolute path to the target. This is typically used for filesystem
     # actions, not for values added to the cc_library or objc_library.
     abs_target_path = paths.normalize(
@@ -1610,16 +1644,7 @@ def _new_clang_src_info_from_sources(
 
     for ehd in extra_hdr_dirs:
         abs_ehd = paths.normalize(paths.join(pkg_path, ehd))
-        if not repository_files.path_exists(repository_ctx, abs_ehd):
-            # Do not fail if the path does not exist.
-            continue
-        hdr_paths = repository_files.list_files_under(repository_ctx, abs_ehd)
-        hdr_paths = [
-            clang_files.relativize(hp, pkg_path)
-            for hp in hdr_paths
-            if clang_files.is_hdr(hp)
-        ]
-        srcs.extend(hdr_paths)
+        srcs.extend(_hdr_paths_under(repository_ctx, abs_ehd, pkg_path, hdr_dir_cache))
 
     # Remove any hdrs from the srcs
     srcs_set = sets.make(srcs)
@@ -2181,5 +2206,6 @@ pkginfos = struct(
 pkginfos_testing = struct(
     describe_package_args = _describe_package_args,
     dump_package_args = _dump_package_args,
+    hdr_paths_under = _hdr_paths_under,
     new_clang_src_info_from_sources = _new_clang_src_info_from_sources,
 )
