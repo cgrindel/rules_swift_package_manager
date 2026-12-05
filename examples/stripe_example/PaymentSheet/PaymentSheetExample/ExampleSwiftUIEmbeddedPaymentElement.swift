@@ -78,7 +78,8 @@ class BackendViewModel: ObservableObject {
             mode: .payment(
                 amount: amount,
                 currency: "USD",
-                setupFutureUsage: usage
+                setupFutureUsage: usage,
+                captureMethod: .automatic
             )
         ) { [weak self] paymentMethod, shouldSavePaymentMethod, intentCreationCallback in
             guard let self = self else { return }

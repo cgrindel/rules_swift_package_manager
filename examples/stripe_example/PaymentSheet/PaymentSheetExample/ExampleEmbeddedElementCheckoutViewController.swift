@@ -46,7 +46,8 @@ class ExampleEmbeddedElementCheckoutViewController: UIViewController {
     private var intentConfig: PaymentSheet.IntentConfiguration {
         return .init(mode: .payment(amount: Int(computedTotals.total),
                                     currency: "USD",
-                                    setupFutureUsage: subscribeSwitch.isOn ? .offSession : nil)
+                                    setupFutureUsage: subscribeSwitch.isOn ? .offSession : nil,
+                                    captureMethod: .automatic)
         ) { [weak self] paymentMethod, shouldSavePaymentMethod, intentCreationCallback in
             Task {
                 do {
