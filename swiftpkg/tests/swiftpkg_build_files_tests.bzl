@@ -2217,7 +2217,10 @@ objc_library(
     }),
     enable_modules = True,
     hdrs = ["include/external.h"],
-    includes = ["include"],
+    includes = [
+        "include",
+        "ObjcLibraryWithResources.rspm_objc_resource_bundle_accessor_hdr",
+    ],
     sdk_frameworks = select({
         "@rules_swift_package_manager//config_settings/spm/platform:ios": [
             "Foundation",
