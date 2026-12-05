@@ -158,6 +158,79 @@ def _get_desc_manifest(
         cached_json_path = cached_json_path,
     )
 
+def _expand_local_binary_archives(ctx, directory, dump_manifest):
+    """Extracts local binaryTarget ZIPs so `swift package describe` succeeds.
+
+    Args:
+        ctx: A `repository_ctx` or `module_ctx`.
+        directory: Absolute path of the Swift package directory.
+        dump_manifest: `dict` from `_get_dump_manifest` for this package.
+
+    Returns:
+        `None` (in-place) or a shadow directory path `string` (module_ctx).
+    """
+    zip_targets = [
+        t
+        for t in dump_manifest.get("targets", [])
+        if t.get("type") == "binary" and t.get("path", "").endswith(".zip")
+    ]
+    if not zip_targets:
+        return None
+
+    manifest = ctx.read(paths.join(directory, "Package.swift"))
+
+    # module_ctx cannot write outside its own output dir; use a shadow dir with symlinks.
+    shadow_rel = None if hasattr(ctx, "attr") else (
+        "_rspm_local_binaries/" + dump_manifest["name"]
+    )
+
+    for target in zip_targets:
+        rel_path = target["path"]
+        name = target["name"]
+        output_rel = (
+            (shadow_rel + "/_binary_archives/" + name) if shadow_rel else ("_binary_archives/" + name)
+        )
+        ctx.extract(
+            archive = ctx.path(paths.join(directory, rel_path)),
+            output = output_rel,
+        )
+        xcf_dir = ctx.path(output_rel)
+        frameworks = [p for p in xcf_dir.readdir() if p.basename.endswith(".xcframework")]
+        if len(frameworks) != 1:
+            fail(
+                "Expected exactly one .xcframework in local binary archive {}: {}".format(
+                    rel_path,
+                    [p.basename for p in xcf_dir.readdir()],
+                ),
+            )
+        xcf_rel = "_binary_archives/" + name + "/" + frameworks[0].basename
+        old_literal = json.encode(rel_path)
+        if old_literal not in manifest:
+            fail(
+                "Local binary archive path is not a string literal in Package.swift: {}".format(rel_path),
+            )
+        manifest = manifest.replace(old_literal, json.encode(xcf_rel))
+
+    if shadow_rel:
+        ctx.file(shadow_rel + "/Package.swift", manifest, executable = False)
+
+        # Symlink all other top-level entries so describe sees source/resource files.
+        for entry in ctx.path(directory).readdir():
+            if entry.basename in ("Package.swift", ".build"):
+                continue
+            dst = shadow_rel + "/" + entry.basename
+            if hasattr(ctx, "symlink"):
+                ctx.symlink(entry, dst)
+            else:
+                ctx.execute(["ln", "-s", str(entry), str(ctx.path(dst))])
+        return str(ctx.path(shadow_rel))
+
+    # In-place: unlink any symlink before writing so the user's file is safe.
+    manifest_path = paths.join(directory, "Package.swift")
+    ctx.delete(manifest_path)
+    ctx.file(manifest_path, manifest, executable = False)
+    return None
+
 def _get(
         repository_ctx,
         directory,
@@ -172,7 +245,7 @@ def _get(
     specified directory.
 
     Args:
-        repository_ctx: A `repository_ctx`.
+        repository_ctx: A `repository_ctx` or `module_ctx`.
         directory: The path for the Swift package (`string`).
         env: A `dict` of environment variables that will be included in the
             command execution.
@@ -209,10 +282,11 @@ def _get(
         registries_directory = registries_directory,
         replace_scm_with_registry = replace_scm_with_registry,
     )
+    shadow_dir = _expand_local_binary_archives(repository_ctx, directory, dump_manifest)
     desc_manifest = _get_desc_manifest(
         repository_ctx,
         env = env,
-        working_directory = directory,
+        working_directory = shadow_dir if shadow_dir else directory,
         debug_path = debug_path,
         cache_path = cached_json_directory,
         registries_directory = registries_directory,

@@ -1,0 +1,21 @@
+#!/usr/bin/env bash
+
+set -o errexit -o nounset -o pipefail
+
+script_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" > /dev/null && pwd)"
+
+# Use the Bazel binary specified by the integration test. Otherwise, fall back
+# to bazel.
+bazel="${BIT_BAZEL_BINARY:-bazel}"
+
+# Generate Swift external deps and update build files
+"${bazel}" run //:tidy
+
+# Verify the binary target and the mixed source-wrapping-binary target both work.
+# This triggers swift package describe inside the module extension; the fix must
+# have extracted the zip and symlinked Sources/ before describe runs.
+"${bazel}" fetch @swiftpkg_mybin//:MyBin.rspm
+"${bazel}" fetch @swiftpkg_mybin//:MyWrapper.rspm
+
+# Ensure that all build targets pass
+"${bazel}" build //...
