@@ -49,7 +49,9 @@ def _by_platform(pkg_info, dep_versions = []):
 
     for platform in pkg_info.platforms:
         if platform.name in _MINIMUM_OS_CONFIG_BY_PLATFORM:
-            versions[platform.name] = platform.version
+            # Like Xcode, never go below the oldest supported version.
+            if _is_higher(platform.version, versions[platform.name]):
+                versions[platform.name] = platform.version
 
     for dep in dep_versions:
         for platform_name, version in dep.items():
