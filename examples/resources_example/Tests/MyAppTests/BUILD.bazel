@@ -18,6 +18,7 @@ swift_library(
         "@swiftpkg_c_package_with_resources//:CLibWithResources",
         "@swiftpkg_package_with_resources//:CoolUI",
         "@swiftpkg_swift_sdk//:IterableSDK",
+        "@swiftpkg_swift_target_implicit_xcprivacy//:ImplicitXcprivacy",
     ],
 )
 
