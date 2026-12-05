@@ -144,6 +144,198 @@ def _collect_src_info_test(ctx):
 
 collect_src_info_test = unittest.make(_collect_src_info_test)
 
+def _active_lines_test(ctx):
+    env = unittest.begin(ctx)
+
+    # Notes on the output format:
+    # - Starlark's splitlines() does not add a trailing empty string for a
+    #   trailing newline, so the last "" is not in the output.
+    # - Directive lines (e.g. #if, #ifdef) for a disabled branch are
+    #   themselves filtered out; only #elif/#else/#endif that mark the
+    #   boundary between branches or close a block are kept.
+
+    tests = [
+        struct(
+            msg = "no directives — all lines kept",
+            contents = """\
+#import <Foundation/Foundation.h>
+NSLog(@"hello");
+""",
+            defines = {},
+            exp = ["#import <Foundation/Foundation.h>", 'NSLog(@"hello");'],
+        ),
+        struct(
+            msg = "disabled branch skipped, unconditional import kept",
+            contents = """\
+#if PERMISSION_EVENTS
+#import <EventKit/EventKit.h>
+#endif
+#import <Foundation/Foundation.h>
+""",
+            defines = {"PERMISSION_EVENTS": "0"},
+            exp = ["#endif", "#import <Foundation/Foundation.h>"],
+        ),
+        struct(
+            msg = "enabled branch kept",
+            contents = """\
+#if PERMISSION_EVENTS
+#import <EventKit/EventKit.h>
+#endif
+""",
+            defines = {"PERMISSION_EVENTS": "1"},
+            exp = ["#if PERMISSION_EVENTS", "#import <EventKit/EventKit.h>", "#endif"],
+        ),
+        struct(
+            msg = "unknown define keeps branch conservatively",
+            contents = """\
+#if PERMISSION_EVENTS
+#import <EventKit/EventKit.h>
+#endif
+""",
+            defines = {},
+            exp = ["#if PERMISSION_EVENTS", "#import <EventKit/EventKit.h>", "#endif"],
+        ),
+        struct(
+            msg = "else branch taken when if is disabled",
+            contents = """\
+#if PERMISSION_EVENTS
+#import <EventKit/EventKit.h>
+#else
+#import <Foundation/Foundation.h>
+#endif
+""",
+            defines = {"PERMISSION_EVENTS": "0"},
+            exp = ["#else", "#import <Foundation/Foundation.h>", "#endif"],
+        ),
+        struct(
+            msg = "elif: first branch disabled, second enabled",
+            contents = """\
+#if FOO
+#import <EventKit/EventKit.h>
+#elif BAR
+#import <Foundation/Foundation.h>
+#endif
+""",
+            defines = {"BAR": "1", "FOO": "0"},
+            exp = ["#elif BAR", "#import <Foundation/Foundation.h>", "#endif"],
+        ),
+        struct(
+            msg = "negated-zero define is true, branch kept",
+            contents = """\
+#if !PERMISSION_EVENTS
+#import <Foundation/Foundation.h>
+#endif
+""",
+            defines = {"PERMISSION_EVENTS": "0"},
+            exp = ["#if !PERMISSION_EVENTS", "#import <Foundation/Foundation.h>", "#endif"],
+        ),
+        struct(
+            msg = "OR of disabled defines stays disabled",
+            contents = """\
+#if PERMISSION_EVENTS || PERMISSION_ASSISTANT
+#import <EventKit/EventKit.h>
+#endif
+""",
+            defines = {"PERMISSION_ASSISTANT": "0", "PERMISSION_EVENTS": "0"},
+            exp = ["#endif"],
+        ),
+        struct(
+            msg = "OR with one unknown keeps branch conservatively",
+            contents = """\
+#if PERMISSION_EVENTS || SOME_HEADER_MACRO
+#import <EventKit/EventKit.h>
+#endif
+""",
+            defines = {"PERMISSION_EVENTS": "0"},
+            exp = ["#if PERMISSION_EVENTS || SOME_HEADER_MACRO", "#import <EventKit/EventKit.h>", "#endif"],
+        ),
+        struct(
+            msg = "ifdef with unknown name keeps branch conservatively",
+            contents = """\
+#ifdef PERMISSION_EVENTS
+#import <EventKit/EventKit.h>
+#endif
+""",
+            defines = {},
+            exp = ["#ifdef PERMISSION_EVENTS", "#import <EventKit/EventKit.h>", "#endif"],
+        ),
+        struct(
+            msg = "ifdef with defined name keeps branch",
+            contents = """\
+#ifdef PERMISSION_EVENTS
+#import <EventKit/EventKit.h>
+#endif
+""",
+            defines = {"PERMISSION_EVENTS": "1"},
+            exp = ["#ifdef PERMISSION_EVENTS", "#import <EventKit/EventKit.h>", "#endif"],
+        ),
+        struct(
+            msg = "ifndef disabled when name is defined",
+            contents = """\
+#ifndef PERMISSION_EVENTS
+#import <Foundation/Foundation.h>
+#endif
+""",
+            defines = {"PERMISSION_EVENTS": "0"},
+            exp = ["#endif"],
+        ),
+    ]
+    for t in tests:
+        actual = objc_files.active_lines(t.contents, t.defines)
+        asserts.equals(env, t.exp, actual, t.msg)
+
+    return unittest.end(env)
+
+active_lines_test = unittest.make(_active_lines_test)
+
+def _target_defines_test(ctx):
+    env = unittest.begin(ctx)
+
+    # Build minimal build_setting stubs to avoid importing pkginfos.
+    def _bs(values, condition = None):
+        return struct(kind = "define", values = values, condition = condition)
+
+    def _cond():
+        return struct(platforms = ["ios"], configuration = None, traits = [])
+
+    tests = [
+        struct(
+            msg = "None clang_settings",
+            clang_settings = None,
+            exp = {},
+        ),
+        struct(
+            msg = "unconditional define without value",
+            clang_settings = struct(defines = [_bs(["PERMISSION_EVENTS"])]),
+            exp = {"PERMISSION_EVENTS": "1"},
+        ),
+        struct(
+            msg = "unconditional define with value",
+            clang_settings = struct(defines = [_bs(["PERMISSION_EVENTS=0"])]),
+            exp = {"PERMISSION_EVENTS": "0"},
+        ),
+        struct(
+            msg = "conditional define is excluded",
+            clang_settings = struct(defines = [_bs(["PERMISSION_EVENTS=0"], condition = _cond())]),
+            exp = {},
+        ),
+        struct(
+            msg = "mixed: unconditional kept, conditional dropped",
+            clang_settings = struct(defines = [
+                _bs(["ALWAYS=1"]),
+                _bs(["COND=0"], condition = _cond()),
+            ]),
+            exp = {"ALWAYS": "1"},
+        ),
+    ]
+    for t in tests:
+        actual = objc_files.target_defines(t.clang_settings)
+        asserts.equals(env, t.exp, actual, t.msg)
+
+    return unittest.end(env)
+
+target_defines_test = unittest.make(_target_defines_test)
+
 def _has_objc_srcs_test(ctx):
     env = unittest.begin(ctx)
 
@@ -182,5 +374,7 @@ def objc_files_test_suite():
         "objc_files_tests",
         parse_for_import_test,
         collect_src_info_test,
+        active_lines_test,
+        target_defines_test,
         has_objc_srcs_test,
     )
