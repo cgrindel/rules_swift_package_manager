@@ -1,7 +1,11 @@
-"""Defines the `swift_package_tool_repo` repository rule.
+"""Defines the `@swift_package` repository rules.
 
-The rule generates `swift_package_tool_rule` targets named `resolve`, `update`
-and `cache` that run `swift_deps_tool`.
+`swift_package_tool_repo` generates `swift_package_tool_rule` targets named
+`resolve`, `update` and `cache` that run `swift_deps_tool`.
+
+`unavailable_swift_package_tool_repo` generates targets with the same names
+that fail when they are analyzed. It stands in for `@swift_package` when the
+root module has no slices.
 """
 
 load("//swiftpkg/internal:build_decls.bzl", "build_decls")
@@ -167,7 +171,62 @@ Declares the `@swift_package` repository with the `resolve`, `update` and \
 """,
 )
 
+def _unavailable_build_file(message):
+    """Returns the BUILD file whose tool targets fail with `message`.
+
+    Args:
+        message: The failure message as a `string`.
+
+    Returns:
+        A `struct` as returned by `build_files.new`.
+    """
+    return build_files.new(
+        load_stmts = [
+            load_statements.new(
+                "@rules_swift_package_manager//swiftpkg:build_defs.bzl",
+                "swift_package_stale",
+            ),
+        ],
+        decls = [
+            build_decls.new(
+                "swift_package_stale",
+                name = cmd,
+                attrs = {
+                    "message": message,
+                    "visibility": ["//visibility:public"],
+                },
+            )
+            for cmd in _CMDS
+        ],
+    )
+
+def _unavailable_swift_package_tool_repo_impl(repository_ctx):
+    build_files.write(
+        repository_ctx,
+        _unavailable_build_file(repository_ctx.attr.message),
+        "",
+    )
+
+unavailable_swift_package_tool_repo = repository_rule(
+    implementation = _unavailable_swift_package_tool_repo_impl,
+    attrs = {
+        "message": attr.string(
+            doc = "The failure message of the `resolve`, `update` and `cache` targets.",
+            mandatory = True,
+        ),
+    },
+    doc = """\
+Declares a `@swift_package` repository whose `resolve`, `update` and `cache` \
+targets fail at analysis time with `message`.
+
+A dependency module lists `swift_package` in its `use_repo`, so the \
+repository must exist even when the root module has no slices. It fetches \
+cleanly, so `bazel fetch --all` and `bazel vendor` keep working.\
+""",
+)
+
 swift_package_tool_repo_lib = struct(
+    unavailable_build_file = _unavailable_build_file,
     build_file = _build_file,
     build_file_from_attr = _build_file_from_attr,
 )

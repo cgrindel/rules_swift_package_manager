@@ -56,7 +56,10 @@ assert_contains "hello, non_root_module_example, from greeter_module" "${output}
 
 # `greeter_module` lists `swift_package` in its `use_repo`, so the repository
 # exists. It manages the root module's slices and this root module has none,
-# so using it fails.
+# so its targets fail. The repository itself fetches and loads, which `bazel
+# fetch --all` and `bazel vendor` need. (`bazel fetch --all` is not run here:
+# on macOS it also fetches the Linux sysroots of rules_swift, which fail.)
+"${bazel}" query 'deps(@greeter_module//:cache, 1)' >/dev/null
 if output="$("${bazel}" build @greeter_module//:cache 2>&1)"; then
   fail "Expected @swift_package to fail without root slices: ${output}"
 fi

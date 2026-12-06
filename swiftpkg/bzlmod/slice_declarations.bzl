@@ -34,7 +34,11 @@ load("//swiftpkg/internal:stale_swift_package.bzl", "stale_swift_package")
 load("//swiftpkg/internal:staleness.bzl", "staleness")
 load("//swiftpkg/internal:swift_package.bzl", "swift_package")
 load("//swiftpkg/internal:swift_package_aliases.bzl", "swift_package_aliases")
-load("//swiftpkg/internal:swift_package_tool_repo.bzl", "swift_package_tool_repo")
+load(
+    "//swiftpkg/internal:swift_package_tool_repo.bzl",
+    "swift_package_tool_repo",
+    "unavailable_swift_package_tool_repo",
+)
 load(":swift_deps_common.bzl", "swift_deps_common", "swift_deps_package_repos")
 
 _MAIN = "_main"
@@ -646,6 +650,7 @@ _DEFAULT_RULES = struct(
     aliases = swift_package_aliases,
     stale = stale_swift_package,
     tool_repo = swift_package_tool_repo,
+    unavailable_tool_repo = unavailable_swift_package_tool_repo,
     package_repos = swift_deps_package_repos,
 )
 
@@ -1108,8 +1113,8 @@ def _declare(
         # A dependency module lists `swift_package` in its `use_repo`, as
         # `bazel mod tidy` writes it when that module is the root. Bazel
         # rejects a `use_repo` name that the extension does not declare, so
-        # declare one that fails only when it is fetched.
-        package_rules.stale(
+        # declare one that fetches cleanly and whose targets fail.
+        package_rules.unavailable_tool_repo(
             name = _SWIFT_PACKAGE_REPO_NAME,
             message = slice_messages.tool_unavailable(),
         )

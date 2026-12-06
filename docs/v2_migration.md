@@ -276,7 +276,8 @@ create one first with `init`, as in [Migrate step by step](#migrate-step-by-step
 can only manage its own slices when it is the root module
 ```
 
-Only dependency modules declare slices. Run the `@swift_package` targets from the workspace of the
+Only dependency modules declare slices, so the `@swift_package` targets fail. The repository itself
+still fetches, so `bazel fetch --all` and `bazel vendor` work. Run the `@swift_package` targets from the workspace of the
 module that owns the slice, or create a root slice with `init`.
 
 ### Registry package

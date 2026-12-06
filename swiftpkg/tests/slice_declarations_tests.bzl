@@ -691,7 +691,15 @@ def _declare(evaluated, config_pkgs = {}, target_mods_by_repo = {}, config_pkgs_
     """
     calls = {
         kind: []
-        for kind in ["git", "local", "aliases", "stale", "tool_repo", "package_repos"]
+        for kind in [
+            "git",
+            "local",
+            "aliases",
+            "stale",
+            "tool_repo",
+            "unavailable_tool_repo",
+            "package_repos",
+        ]
     }
 
     def _rule(kind):
@@ -1374,10 +1382,11 @@ def _dependency_module_without_root_slices_test(ctx):
         actual.calls["aliases"],
     )
 
-    # `@swift_package` only fails when fetched, so the dependency module's
-    # `use_repo` still resolves. The root module has nothing to `use_repo`.
+    # `@swift_package` fetches cleanly and its targets fail, so the
+    # dependency module's `use_repo` still resolves. The root module has nothing to `use_repo`.
     asserts.equals(env, [], actual.calls["tool_repo"])
-    asserts.equals(env, [_TOOL_UNAVAILABLE], actual.calls["stale"])
+    asserts.equals(env, [], actual.calls["stale"])
+    asserts.equals(env, [_TOOL_UNAVAILABLE], actual.calls["unavailable_tool_repo"])
     asserts.equals(env, [], actual.result.direct)
     asserts.equals(env, [], actual.result.direct_dev)
 
@@ -1404,7 +1413,8 @@ def _dependency_modules_that_agree_share_a_repo_test(ctx):
         git[0]["dump_manifest"],
     )
     asserts.equals(env, [], actual.calls["aliases"])
-    asserts.equals(env, [_TOOL_UNAVAILABLE], actual.calls["stale"])
+    asserts.equals(env, [], actual.calls["stale"])
+    asserts.equals(env, [_TOOL_UNAVAILABLE], actual.calls["unavailable_tool_repo"])
 
     return unittest.end(env)
 
@@ -1439,7 +1449,8 @@ def _dependency_modules_agree_by_revision_test(ctx):
             module = "dep_b",
         ),
     ])
-    asserts.equals(env, [_TOOL_UNAVAILABLE], actual.calls["stale"])
+    asserts.equals(env, [], actual.calls["stale"])
+    asserts.equals(env, [_TOOL_UNAVAILABLE], actual.calls["unavailable_tool_repo"])
     asserts.equals(
         env,
         ["swiftpkg_swift_log"],
@@ -1474,7 +1485,8 @@ def _fresh_dependency_slice_beats_stale_one_test(ctx):
         stale,
         _fresh("deps/any", _MACOS, {"swift-log": "aaa"}, module = "dep_b"),
     ])
-    asserts.equals(env, [_TOOL_UNAVAILABLE], actual.calls["stale"])
+    asserts.equals(env, [], actual.calls["stale"])
+    asserts.equals(env, [_TOOL_UNAVAILABLE], actual.calls["unavailable_tool_repo"])
     asserts.equals(
         env,
         [Label("@@dep_b+//deps/any:swift_deps_cache/swift-log/dump.json")],
@@ -1544,13 +1556,10 @@ def _dependency_modules_that_disagree_conflict_test(ctx):
     # module can still run the tool that fixes it.
     asserts.equals(
         env,
-        [
-            {
-                "message": slice_messages.conflict("swift-log", ["dep_a", "dep_b"]),
-                "name": "swiftpkg_swift_log",
-            },
-            _TOOL_UNAVAILABLE,
-        ],
+        [{
+            "message": slice_messages.conflict("swift-log", ["dep_a", "dep_b"]),
+            "name": "swiftpkg_swift_log",
+        }],
         actual.calls["stale"],
     )
     asserts.equals(
@@ -1590,7 +1599,7 @@ def _stale_dependency_slice_names_its_module_test(ctx):
     message = slice_messages.stale_dependency("deps/any", _MACOS, "dep_a")
     asserts.equals(
         env,
-        [{"message": message, "name": "swiftpkg_swift_log"}, _TOOL_UNAVAILABLE],
+        [{"message": message, "name": "swiftpkg_swift_log"}],
         actual.calls["stale"],
     )
     asserts.equals(
