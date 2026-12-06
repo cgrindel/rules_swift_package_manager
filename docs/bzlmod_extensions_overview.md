@@ -303,13 +303,13 @@ Used to configure the flags used when running the `swift package` binary.
 
 ### from_package
 
-Declares one slice: one resolution of `Package.swift` for one config, with the manifests that the `cache` command checked in. Only the root module may declare this tag for now.
+Declares one slice: one resolution of `Package.swift` for one config, with the manifests that the `cache` command checked in. Any module may declare this tag. Per package, the root module's slices take precedence over the slices of other modules.
 
 **Attributes**
 
 | Name  | Description | Type | Mandatory | Default |
 | :------------- | :------------- | :------------- | :------------- | :------------- |
-| <a id="swift_deps.from_package-config"></a>config |  The label that selects this slice, anything `select()` accepts (e.g. `@rules_swift_package_manager//config:any`). Each slice of the root module needs its own config. `configure_package` patches may only be files in the root module.   | <a href="https://bazel.build/concepts/labels">Label</a> | required |  |
+| <a id="swift_deps.from_package-config"></a>config |  The label that selects this slice, anything `select()` accepts (e.g. `@rules_swift_package_manager//config:any`). Each slice of a module needs its own config. `configure_package` patches may only be files in the root module.   | <a href="https://bazel.build/concepts/labels">Label</a> | required |  |
 | <a id="swift_deps.from_package-desc_manifests"></a>desc_manifests |  Maps a package identity (`_main` for the root package, e.g. `swift-log` for a dependency) to its checked-in `swift package describe` manifest for this slice. `init` writes an empty `dict`; the `cache` command fills it.   | Dictionary: String -> Label | required |  |
 | <a id="swift_deps.from_package-dump_manifests"></a>dump_manifests |  Maps a package identity (`_main` for the root package, e.g. `swift-log` for a dependency) to its checked-in `swift package dump-package` manifest for this slice. Declare one `from_package` tag per slice; the slice directory is the Bazel package of `resolved`. `init` writes an empty `dict`; the `cache` command fills it.   | Dictionary: String -> Label | required |  |
 | <a id="swift_deps.from_package-make_files_read_only"></a>make_files_read_only |  Whether to make files in fetched Swift packages read-only. This helps prevent accidental edits when external repositories are exposed by tools such as `rules_xcodeproj`.   | Boolean | optional |  `False`  |

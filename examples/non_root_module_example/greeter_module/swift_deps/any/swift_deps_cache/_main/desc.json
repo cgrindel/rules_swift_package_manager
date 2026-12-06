@@ -1,0 +1,42 @@
+{
+  "dependencies" : [
+    {
+      "identity" : "swift-log",
+      "requirement" : {
+        "range" : [
+          {
+            "lower_bound" : "1.6.0",
+            "upper_bound" : "2.0.0"
+          }
+        ]
+      },
+      "type" : "sourceControl",
+      "url" : "https://github.com/apple/swift-log"
+    }
+  ],
+  "manifest_display_name" : "greeter_module",
+  "name" : "greeter_module",
+  "path" : "./",
+  "platforms" : [
+
+  ],
+  "products" : [
+
+  ],
+  "targets" : [
+    {
+      "c99name" : "Greeter",
+      "module_type" : "SwiftTarget",
+      "name" : "Greeter",
+      "path" : "Sources/Greeter",
+      "product_dependencies" : [
+        "Logging"
+      ],
+      "sources" : [
+        "Greeter.swift"
+      ],
+      "type" : "library"
+    }
+  ],
+  "tools_version" : "5.9"
+}

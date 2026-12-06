@@ -66,8 +66,9 @@ def _error_mode_registers_check_action_test_impl(ctx):
             version_files[0].path,
             "swift/macos",
             validation_files[0].path,
+            "error",
         ],
-        action.argv[-5:],
+        action.argv[-6:],
     )
 
     validation_files = _validation_files(env)

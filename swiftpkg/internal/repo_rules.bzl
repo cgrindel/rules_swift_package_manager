@@ -121,6 +121,15 @@ The slice's `swift_version.txt`, the Swift version the manifests were cached \
 with.\
 """,
     ),
+    "swift_version_mismatch": attr.string(
+        default = "error",
+        values = ["error", "warning"],
+        doc = """\
+What the Swift version check does when the build's Swift differs from the one \
+in `swift_version`. The slices of a dependency module use `warning`, since the \
+root module cannot regenerate them.\
+""",
+    ),
 }
 
 def _read_manifests(repository_ctx):
@@ -276,7 +285,10 @@ BUILD file override bypasses generated declarations.\
         package_attrs = root_bld_file.package_attrs,
         decls = build_decls.uniq(
             swift_version_checks.attach(root_bld_file.decls) +
-            [swift_version_checks.decl(repository_ctx.attr.slice_dir)],
+            [swift_version_checks.decl(
+                repository_ctx.attr.slice_dir,
+                on_mismatch = repository_ctx.attr.swift_version_mismatch,
+            )],
         ),
     )
     _write_targets_json(

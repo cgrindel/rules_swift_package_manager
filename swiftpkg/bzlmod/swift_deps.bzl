@@ -2,6 +2,7 @@
 
 load("@bazel_skylib//lib:dicts.bzl", "dicts")
 load("//swiftpkg/internal:bazel_target_mods.bzl", "bazel_target_mods")
+load("//swiftpkg/internal:slices.bzl", "slices")
 load("//swiftpkg/internal:swift_package.bzl", "PATCH_ATTRS", "TOOL_ATTRS")
 load("//swiftpkg/internal:swift_package_tool_attrs.bzl", "swift_package_tool_attrs")
 load(":slice_declarations.bzl", "slice_declarations")
@@ -339,14 +340,23 @@ def _swift_deps_impl(module_ctx):
     for mod in module_ctx.modules:
         for config_pkg in mod.tags.configure_package:
             config_pkgs[config_pkg.name] = config_pkg
+
+    # Each module's slices are checked against that module's own tag. Only
+    # the root module's tag configures `@swift_package`.
     config_swift_package = None
+    config_swift_package_by_module = {}
     for mod in module_ctx.modules:
-        for config_swift_package_tag in mod.tags.configure_swift_package:
-            if config_swift_package:
-                fail("""\
-Expected only one `configure_swift_package` tag, but found multiple.\
-""")
-            config_swift_package = config_swift_package_tag
+        tags = mod.tags.configure_swift_package
+        if len(tags) > 1:
+            fail("""\
+Expected only one `configure_swift_package` tag in module `{}`, but found \
+multiple.\
+""".format(mod.name))
+        if not tags:
+            continue
+        config_swift_package_by_module[slices.module_key(mod.name, mod.version)] = tags[0]
+        if mod.is_root:
+            config_swift_package = tags[0]
 
     target_mods_by_repo = _bazel_target_mods_by_repo(module_ctx)
     matched_target_mod_repos = {}
@@ -359,7 +369,7 @@ Expected only one `configure_swift_package` tag, but found multiple.\
             slice_declarations.evaluate(
                 module_ctx,
                 slice,
-                config_swift_package,
+                config_swift_package_by_module.get(slice.module_key),
                 config_pkgs,
             )
             for slice in all_slices
@@ -408,8 +418,8 @@ _from_package_tag = tag_class(
                 mandatory = True,
                 doc = """\
 The label that selects this slice, anything `select()` accepts (e.g. \
-`@rules_swift_package_manager//config:any`). Each slice of the root module \
-needs its own config. `configure_package` patches may only be files in the \
+`@rules_swift_package_manager//config:any`). Each slice of a module needs its \
+own config. `configure_package` patches may only be files in the \
 root module.\
 """,
             ),
@@ -453,8 +463,9 @@ accidental edits when external repositories are exposed by tools such as \
     ),
     doc = """\
 Declares one slice: one resolution of `Package.swift` for one config, with \
-the manifests that the `cache` command checked in. Only the root module may \
-declare this tag for now.\
+the manifests that the `cache` command checked in. Any module may declare \
+this tag. Per package, the root module's slices take precedence over the \
+slices of other modules.\
 """,
 )
 

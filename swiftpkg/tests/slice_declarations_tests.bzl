@@ -124,10 +124,13 @@ def _tag(
         make_files_read_only = make_files_read_only,
     )
 
-def _module(tags, is_root = True):
+def _module(tags, is_root = True, name = None):
+    if name == None:
+        name = "my_app" if is_root else "some_dep"
     return struct(
         is_root = is_root,
-        name = "my_app" if is_root else "some_dep",
+        name = name,
+        version = "1.0.0",
         tags = struct(from_package = tags),
     )
 
@@ -540,21 +543,28 @@ _WINDOWS = "@@//config:windows"
 _LOG_URL = "https://github.com/apple/swift-log"
 _PACKAGE_REPOS_LABEL = "@swift_deps_package_repos//:package_repos.json"
 
-def _decl_slice(dir, config, identities, is_root = True, is_dev = False, netrc = None, registries = None, make_files_read_only = False):
+def _repo(module):
+    """The canonical repository prefix of a module; `None` is the root."""
+    return "@@" if module == None else "@@{}+".format(module)
+
+def _decl_slice(dir, config, identities, is_root = True, is_dev = False, netrc = None, registries = None, make_files_read_only = False, module = None):
     ids = ["_main"] + identities
+    repo = _repo(module)
     return slices.new(
         config = Label(config),
-        swift = Label("@@//app:Package.swift"),
-        resolved = Label("@@//{}:Package.resolved".format(dir)),
+        swift = Label("{}//app:Package.swift".format(repo)),
+        resolved = Label("{}//{}:Package.resolved".format(repo, dir)),
         dump_manifests = {
-            i: Label("@@//{}:swift_deps_cache/{}/dump.json".format(dir, i))
+            i: Label("{}//{}:swift_deps_cache/{}/dump.json".format(repo, dir, i))
             for i in ids
         },
         desc_manifests = {
-            i: Label("@@//{}:swift_deps_cache/{}/desc.json".format(dir, i))
+            i: Label("{}//{}:swift_deps_cache/{}/desc.json".format(repo, dir, i))
             for i in ids
         },
-        is_root = is_root,
+        is_root = is_root and module == None,
+        module_name = module if module != None else "my_app",
+        module_version = "1.0.0",
         is_dev = is_dev,
         netrc = netrc,
         registries = registries,
@@ -573,15 +583,16 @@ def _git_dep(identity, revision, name = None):
         registry = None,
     )
 
-def _fresh_entry(dir, identity, revision = "aaa", swift_version = "6.0"):
+def _fresh_entry(dir, identity, revision = "aaa", swift_version = "6.0", module = None):
     dep = _git_dep(identity, revision)
+    repo = _repo(module)
     return struct(
         kind = "source_control",
         pin_key = "{}@{}".format(dep.source_control.pin.location, revision),
         dump_text = "dump-" + revision,
         desc_text = "desc-" + revision,
-        dump_label = Label("@@//{}:swift_deps_cache/{}/dump.json".format(dir, identity)),
-        desc_label = Label("@@//{}:swift_deps_cache/{}/desc.json".format(dir, identity)),
+        dump_label = Label("{}//{}:swift_deps_cache/{}/dump.json".format(repo, dir, identity)),
+        desc_label = Label("{}//{}:swift_deps_cache/{}/desc.json".format(repo, dir, identity)),
         local_path = None,
         dep = dep,
         swift_version = swift_version,
@@ -598,12 +609,17 @@ def _fresh(
         netrc = None,
         registries = None,
         make_files_read_only = False,
-        extra_pkgs = {}):
-    """A fresh evaluated slice. `direct` lists the root's direct deps."""
+        extra_pkgs = {},
+        module = None):
+    """A fresh evaluated slice. `direct` lists the root's direct deps.
+
+    `module` names the dependency module that declares the slice; `None` is
+    the root module.
+    """
     if direct == None:
         direct = sorted(revisions.keys())
     pkgs = {
-        identity: _fresh_entry(dir, identity, revision, swift_version)
+        identity: _fresh_entry(dir, identity, revision, swift_version, module)
         for identity, revision in revisions.items()
     }
     pkgs.update(extra_pkgs)
@@ -617,6 +633,7 @@ def _fresh(
             netrc = netrc,
             registries = registries,
             make_files_read_only = make_files_read_only,
+            module = module,
         ),
         stale = False,
         reasons = [],
@@ -625,9 +642,9 @@ def _fresh(
         module_aliases_by_id = {},
     )
 
-def _stale(dir, config, identities = ["swift-log"], is_root = True):
+def _stale(dir, config, identities = ["swift-log"], is_root = True, module = None):
     return struct(
-        slice = _decl_slice(dir, config, identities, is_root = is_root),
+        slice = _decl_slice(dir, config, identities, is_root = is_root, module = module),
         stale = True,
         reasons = ["changed"],
         pkgs = {
@@ -732,6 +749,7 @@ def _identical_declares_one_repo_test(ctx):
     )
     asserts.equals(env, _swift_version("swift/macos"), kwargs["swift_version"])
     asserts.equals(env, "swift/macos", kwargs["slice_dir"])
+    asserts.equals(env, "error", kwargs["swift_version_mismatch"])
     asserts.equals(env, _PACKAGE_REPOS_LABEL, kwargs["package_repos"])
     asserts.equals(env, {}, kwargs["module_aliases"])
     asserts.equals(env, "", kwargs["dep_module_aliases"])
@@ -1210,28 +1228,267 @@ collect_rejects_duplicate_root_configs_test = unittest.make(
     _collect_rejects_duplicate_root_configs_test,
 )
 
-def _non_root_tag_fails_test(ctx):
+def _collect_accepts_non_root_tags_test(ctx):
     env = unittest.begin(ctx)
 
+    # Any module may declare slices, and two modules may use one config.
     actual = _collect([
         _module([_tag()]),
         _module([_tag(dir = "dep/macos")], is_root = False),
     ])
+    asserts.equals(env, None, actual.error)
+    asserts.equals(env, ["swift/macos", "dep/macos"], [s.dir for s in actual.result])
+    asserts.equals(env, [True, False], [s.is_root for s in actual.result])
+    asserts.equals(env, ["my_app", "some_dep"], [s.module_name for s in actual.result])
     asserts.equals(
         env,
-        "`from_package` slices are only supported in the root module " +
-        "for now (module `some_dep`); see " +
-        "https://github.com/cgrindel/rules_swift_package_manager/issues/2641",
+        ["my_app@1.0.0", "some_dep@1.0.0"],
+        [s.module_key for s in actual.result],
+    )
+
+    # Two slices of one dependency module still need their own configs.
+    actual = _collect([_module(
+        [_tag(dir = "dep/macos"), _tag(dir = "dep/other")],
+        is_root = False,
+    )])
+    asserts.equals(
+        env,
+        "slices `dep/macos` and `dep/other` have the same config " +
+        "`@@//config:macos`; each slice of module `some_dep` needs its own " +
+        "config",
         actual.error,
     )
 
-    # A bootstrap tag (`config` with empty manifest lists) fails too.
-    actual = _collect([_module([_tag(dump_ids = [])], is_root = False)])
-    asserts.true(env, actual.error != None and "some_dep" in actual.error)
+    return unittest.end(env)
+
+collect_accepts_non_root_tags_test = unittest.make(
+    _collect_accepts_non_root_tags_test,
+)
+
+_TOOL_UNAVAILABLE = {
+    "message": slice_messages.tool_unavailable(),
+    "name": "swift_package",
+}
+
+def _root_slices_win_test(ctx):
+    env = unittest.begin(ctx)
+
+    # The root module and a dependency module both hold `swift-log`, with
+    # different pins. The dependency module also holds `swift-nio`.
+    actual = _declare([
+        _fresh("swift/macos", _MACOS, {"swift-log": "aaa"}),
+        _fresh(
+            "deps/any",
+            _MACOS,
+            {"swift-log": "bbb", "swift-nio": "ccc"},
+            module = "dep_a",
+        ),
+    ])
+    git = actual.calls["git"]
+
+    # One plain repository each: the root's `swift-log` and the dependency
+    # module's `swift-nio`. No aliases, although the two slices differ.
+    asserts.equals(
+        env,
+        ["swiftpkg_swift_log", "swiftpkg_swift_nio"],
+        [k["name"] for k in git],
+    )
+    asserts.equals(env, ["aaa", "ccc"], [k["commit"] for k in git])
+    asserts.equals(env, [], actual.calls["aliases"])
+    asserts.equals(env, [], actual.calls["stale"])
+    asserts.equals(
+        env,
+        [
+            Label("@@//swift/macos:swift_deps_cache/swift-log/dump.json"),
+            Label("@@dep_a+//deps/any:swift_deps_cache/swift-nio/dump.json"),
+        ],
+        [k["dump_manifest"] for k in git],
+    )
+
+    # A mismatch with a dependency module's Swift version only warns.
+    asserts.equals(
+        env,
+        ["error", "warning"],
+        [k["swift_version_mismatch"] for k in git],
+    )
+
+    # Only the root module's packages are its direct deps.
+    asserts.equals(
+        env,
+        ["swiftpkg_swift_log", "swift_package"],
+        actual.result.direct,
+    )
 
     return unittest.end(env)
 
-non_root_tag_fails_test = unittest.make(_non_root_tag_fails_test)
+root_slices_win_test = unittest.make(_root_slices_win_test)
+
+def _stale_root_slice_still_wins_test(ctx):
+    env = unittest.begin(ctx)
+
+    # A stale root slice knows `swift-log`, so the dependency module's fresh
+    # entry is not used. The root module fixes it by running `cache`.
+    actual = _declare([
+        _stale("swift/macos", _MACOS, ["swift-log"]),
+        _fresh("deps/any", _MACOS, {"swift-log": "bbb"}, module = "dep_a"),
+    ])
+    asserts.equals(env, [], actual.calls["git"])
+    asserts.equals(
+        env,
+        [{
+            "message": slice_messages.stale("swift/macos", _MACOS),
+            "name": "swiftpkg_swift_log",
+        }],
+        actual.calls["stale"],
+    )
+
+    return unittest.end(env)
+
+stale_root_slice_still_wins_test = unittest.make(_stale_root_slice_still_wins_test)
+
+def _dependency_module_without_root_slices_test(ctx):
+    env = unittest.begin(ctx)
+
+    # The root module does not use the extension. The dependency module has
+    # two slices that pin `swift-log` differently.
+    actual = _declare([
+        _fresh("deps/macos", _MACOS, {"swift-log": "aaa"}, module = "dep_a"),
+        _fresh("deps/linux", _LINUX, {"swift-log": "bbb"}, module = "dep_a"),
+    ])
+    asserts.equals(
+        env,
+        ["swiftpkg_swift_log__slice_1", "swiftpkg_swift_log__slice_2"],
+        [k["name"] for k in actual.calls["git"]],
+    )
+    asserts.equals(
+        env,
+        [{
+            "branches": {
+                _MACOS: "swiftpkg_swift_log__slice_1",
+                _LINUX: "swiftpkg_swift_log__slice_2",
+            },
+            "name": "swiftpkg_swift_log",
+            "stale_messages": {},
+        }],
+        actual.calls["aliases"],
+    )
+
+    # `@swift_package` only fails when fetched, so the dependency module's
+    # `use_repo` still resolves. The root module has nothing to `use_repo`.
+    asserts.equals(env, [], actual.calls["tool_repo"])
+    asserts.equals(env, [_TOOL_UNAVAILABLE], actual.calls["stale"])
+    asserts.equals(env, [], actual.result.direct)
+    asserts.equals(env, [], actual.result.direct_dev)
+
+    return unittest.end(env)
+
+dependency_module_without_root_slices_test = unittest.make(
+    _dependency_module_without_root_slices_test,
+)
+
+def _dependency_modules_that_agree_share_a_repo_test(ctx):
+    env = unittest.begin(ctx)
+
+    actual = _declare([
+        _fresh("deps/any", _MACOS, {"swift-log": "aaa"}, module = "dep_a"),
+        _fresh("deps/any", _MACOS, {"swift-log": "aaa"}, module = "dep_b"),
+    ])
+    git = actual.calls["git"]
+    asserts.equals(env, ["swiftpkg_swift_log"], [k["name"] for k in git])
+
+    # The first module in module order provides the package.
+    asserts.equals(
+        env,
+        Label("@@dep_a+//deps/any:swift_deps_cache/swift-log/dump.json"),
+        git[0]["dump_manifest"],
+    )
+    asserts.equals(env, [], actual.calls["aliases"])
+    asserts.equals(env, [_TOOL_UNAVAILABLE], actual.calls["stale"])
+
+    return unittest.end(env)
+
+dependency_modules_that_agree_share_a_repo_test = unittest.make(
+    _dependency_modules_that_agree_share_a_repo_test,
+)
+
+def _dependency_modules_that_disagree_conflict_test(ctx):
+    env = unittest.begin(ctx)
+
+    # `swift-log` is pinned differently; `swift-nio` only by `dep_b`.
+    actual = _declare([
+        _fresh("deps/any", _MACOS, {"swift-log": "aaa"}, module = "dep_a"),
+        _fresh(
+            "deps/any",
+            _MACOS,
+            {"swift-log": "bbb", "swift-nio": "ccc"},
+            module = "dep_b",
+        ),
+    ])
+
+    # The conflict fails only when the package is fetched, so the root
+    # module can still run the tool that fixes it.
+    asserts.equals(
+        env,
+        [
+            {
+                "message": slice_messages.conflict("swift-log", ["dep_a", "dep_b"]),
+                "name": "swiftpkg_swift_log",
+            },
+            _TOOL_UNAVAILABLE,
+        ],
+        actual.calls["stale"],
+    )
+    asserts.equals(
+        env,
+        ["swiftpkg_swift_nio"],
+        [k["name"] for k in actual.calls["git"]],
+    )
+    asserts.equals(
+        env,
+        [{
+            "name": "swift_deps_package_repos",
+            "repo_names": ["swiftpkg_swift_log", "swiftpkg_swift_nio"],
+        }],
+        actual.calls["package_repos"],
+    )
+
+    # The root module ends the conflict by declaring the package.
+    actual = _declare([
+        _fresh("swift/macos", _MACOS, {"swift-log": "ccc"}),
+        _fresh("deps/any", _MACOS, {"swift-log": "aaa"}, module = "dep_a"),
+        _fresh("deps/any", _MACOS, {"swift-log": "bbb"}, module = "dep_b"),
+    ])
+    asserts.equals(env, [], actual.calls["stale"])
+    asserts.equals(env, ["ccc"], [k["commit"] for k in actual.calls["git"]])
+
+    return unittest.end(env)
+
+dependency_modules_that_disagree_conflict_test = unittest.make(
+    _dependency_modules_that_disagree_conflict_test,
+)
+
+def _stale_dependency_slice_names_its_module_test(ctx):
+    env = unittest.begin(ctx)
+
+    stale = _stale("deps/any", _MACOS, ["swift-log"], module = "dep_a")
+    actual = _declare([stale])
+    message = slice_messages.stale_dependency("deps/any", _MACOS, "dep_a")
+    asserts.equals(
+        env,
+        [{"message": message, "name": "swiftpkg_swift_log"}, _TOOL_UNAVAILABLE],
+        actual.calls["stale"],
+    )
+    asserts.equals(
+        env,
+        "WARNING: {}. Reasons: changed".format(message),
+        slice_declarations_testing.stale_warning(stale.slice, stale.reasons),
+    )
+
+    return unittest.end(env)
+
+stale_dependency_slice_names_its_module_test = unittest.make(
+    _stale_dependency_slice_names_its_module_test,
+)
 
 def _flag_slice(dir, netrc = None, registries = None):
     return struct(dir = dir, netrc = netrc, registries = registries)
@@ -1342,7 +1599,13 @@ def slice_declarations_test_suite():
         swift_package_declared_once_for_two_root_slices_test,
         tool_flags_carry_from_package_labels_test,
         bootstrap_slice_patches_reach_tool_test,
-        non_root_tag_fails_test,
+        collect_accepts_non_root_tags_test,
+        root_slices_win_test,
+        stale_root_slice_still_wins_test,
+        dependency_module_without_root_slices_test,
+        dependency_modules_that_agree_share_a_repo_test,
+        dependency_modules_that_disagree_conflict_test,
+        stale_dependency_slice_names_its_module_test,
         fresh_slice_missing_identity_gets_missing_message_test,
         direct_deps_split_dev_test,
         identical_requires_same_swift_version_test,
