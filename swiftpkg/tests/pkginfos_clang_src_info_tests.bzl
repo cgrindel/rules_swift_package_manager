@@ -600,6 +600,42 @@ excluded_file_inside_sources_is_kept_test = unittest.make(
     _excluded_file_inside_sources_is_kept_test,
 )
 
+def _hdr_dir_cache_deduplicates_test(ctx):
+    env = unittest.begin(ctx)
+
+    # Two targets share "/pkg/Shared"; the cache should produce identical
+    # results for both and the second lookup must not execute filesystem calls
+    # (the stub returns [] for unknown paths, so a cache miss would yield []).
+    shared_hdrs = ["/pkg/Shared/Defs.h", "/pkg/Shared/Utils.h"]
+    repository_ctx = testutils.new_stub_repository_ctx(
+        "pkg",
+        find_results = {"/pkg/Shared": shared_hdrs},
+        path_exists_results = {"/pkg/Shared": True},
+    )
+    cache = {}
+    first = pkginfos_testing.hdr_paths_under(
+        repository_ctx,
+        "/pkg/Shared",
+        "/pkg",
+        cache,
+    )
+
+    # Corrupt the stub so a real filesystem call would return nothing.
+    repository_ctx2 = testutils.new_stub_repository_ctx("pkg")
+    second = pkginfos_testing.hdr_paths_under(
+        repository_ctx2,
+        "/pkg/Shared",
+        "/pkg",
+        cache,
+    )
+
+    asserts.equals(env, first, second)
+    asserts.equals(env, ["Shared/Defs.h", "Shared/Utils.h"], first)
+
+    return unittest.end(env)
+
+hdr_dir_cache_deduplicates_test = unittest.make(_hdr_dir_cache_deduplicates_test)
+
 def pkginfos_clang_src_info_test_suite():
     unittest.suite(
         "pkginfos_clang_src_info_tests",
@@ -618,4 +654,5 @@ def pkginfos_clang_src_info_test_suite():
         excluded_file_outside_sources_is_not_kept_test,
         excluded_directory_outside_sources_is_not_kept_test,
         excluded_file_inside_sources_is_kept_test,
+        hdr_dir_cache_deduplicates_test,
     )
