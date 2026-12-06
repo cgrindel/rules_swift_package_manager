@@ -109,7 +109,7 @@ Generated `select()` branches for stale cache slices point at this rule so that 
 <pre>
 load("@rules_swift_package_manager//swiftpkg:build_defs.bzl", "swift_version_check")
 
-swift_version_check(<a href="#swift_version_check-name">name</a>, <a href="#swift_version_check-slice_dir">slice_dir</a>, <a href="#swift_version_check-version_file">version_file</a>)
+swift_version_check(<a href="#swift_version_check-name">name</a>, <a href="#swift_version_check-on_mismatch">on_mismatch</a>, <a href="#swift_version_check-slice_dir">slice_dir</a>, <a href="#swift_version_check-version_file">version_file</a>)
 </pre>
 
 Validates that the resolved Swift toolchain's `major.minor` version matches the version that produced a slice's `swift_deps_cache`. The check runs as a `_validation` output. `--@rules_swift_package_manager//:swift_version_check=off` skips it.
@@ -120,6 +120,7 @@ Validates that the resolved Swift toolchain's `major.minor` version matches the 
 | Name  | Description | Type | Mandatory | Default |
 | :------------- | :------------- | :------------- | :------------- | :------------- |
 | <a id="swift_version_check-name"></a>name |  A unique name for this target.   | <a href="https://bazel.build/concepts/labels#target-names">Name</a> | required |  |
+| <a id="swift_version_check-on_mismatch"></a>on_mismatch |  `error` fails the build on a version mismatch. `warning` prints the message and passes; it is for the slices of a dependency module, which the root module cannot regenerate.   | String | optional |  `"error"`  |
 | <a id="swift_version_check-slice_dir"></a>slice_dir |  The slice directory, used in the failure message.   | String | required |  |
 | <a id="swift_version_check-version_file"></a>version_file |  The cache's `swift_version.txt` (`major.minor.patch`).   | <a href="https://bazel.build/concepts/labels">Label</a> | required |  |
 

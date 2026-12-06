@@ -87,6 +87,18 @@ def _decl_test(ctx):
         actual.attrs,
     )
 
+    # A dependency module's slice only warns on a mismatch.
+    actual = swift_version_checks.decl("swift/macos", on_mismatch = "warning")
+    asserts.equals(
+        env,
+        {
+            "on_mismatch": "warning",
+            "slice_dir": "swift/macos",
+            "version_file": "swift_version.txt",
+        },
+        actual.attrs,
+    )
+
     return unittest.end(env)
 
 decl_test = unittest.make(_decl_test)

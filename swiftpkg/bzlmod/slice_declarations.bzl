@@ -7,7 +7,14 @@ lists the packages it contributes.
 Extension evaluation is all or nothing, so nothing here calls `fail()` for a
 missing, stale, or inconsistent cache. A stale slice still lists every package
 name it knows so that the root `use_repo` keeps working. Only user errors
-fail: a `from_package` tag in a non-root module, two root slices with the same config, and a registry pin in a fresh slice.
+fail: two slices of one module with the same config, and a registry pin in a
+fresh slice.
+
+Any module may declare slices. Per package identity, the root module's slices
+win: when a root slice knows the identity, the slices of other modules are
+ignored for it. Otherwise the identity comes from the one dependency module
+that declares it. When dependency modules pin it differently, the package
+fails at fetch time with a message that tells the root module to declare it.
 """
 
 load("@bazel_skylib//lib:dicts.bzl", "dicts")
@@ -32,7 +39,6 @@ load(":swift_deps_common.bzl", "swift_deps_common", "swift_deps_package_repos")
 
 _MAIN = "_main"
 _REGISTRY_ISSUE = "https://github.com/cgrindel/rules_swift_package_manager/issues/2699"
-_NON_ROOT_ISSUE = "https://github.com/cgrindel/rules_swift_package_manager/issues/2641"
 _DO_WHILE_RANGE = range(1000)
 
 def _error(msg):
@@ -46,27 +52,21 @@ def _ok(result):
 def _collect_or_error(modules, is_dev_dependency):
     """Builds a slice for every `from_package` tag.
 
-    Only the root module may declare `from_package` tags for now. The
-    committed manifest lists are not validated here: `evaluate` marks an
-    inconsistent slice stale.
+    Any module may declare `from_package` tags. The committed manifest lists
+    are not validated here: `evaluate` marks an inconsistent slice stale.
 
     Args:
         modules: The value of `module_ctx.modules`.
         is_dev_dependency: `module_ctx.is_dev_dependency`.
 
     Returns:
-        A `struct(error, result)`. `result` is a `list` of slices in tag
-        order.
+        A `struct(error, result)`. `result` is a `list` of slices in module
+        order, then tag order.
     """
     result = []
-    root_dirs_by_config = {}
     for mod in modules:
+        dirs_by_config = {}
         for tag in mod.tags.from_package:
-            if not mod.is_root:
-                return _error((
-                    "`from_package` slices are only supported in the " +
-                    "root module for now (module `{name}`); see {url}"
-                ).format(name = mod.name, url = _NON_ROOT_ISSUE))
             slice = slices.new(
                 config = tag.config,
                 swift = tag.swift,
@@ -78,28 +78,38 @@ def _collect_or_error(modules, is_dev_dependency):
                 netrc = tag.netrc,
                 registries = tag.registries,
                 make_files_read_only = tag.make_files_read_only,
+                module_name = mod.name,
+                module_version = getattr(mod, "version", None),
             )
-            other = root_dirs_by_config.get(slice.config)
+            other = dirs_by_config.get(slice.config)
             if other != None:
                 return _error((
                     "slices `{a}` and `{b}` have the same config " +
-                    "`{config}`; each slice of the root module needs its " +
+                    "`{config}`; each slice of {module} needs its " +
                     "own config"
-                ).format(a = other, b = slice.dir, config = slice.config))
-            root_dirs_by_config[slice.config] = slice.dir
+                ).format(
+                    a = other,
+                    b = slice.dir,
+                    config = slice.config,
+                    module = (
+                        "the root module" if mod.is_root else "module `{}`".format(mod.name)
+                    ),
+                ))
+            dirs_by_config[slice.config] = slice.dir
             result.append(slice)
     return _ok(result)
 
 def _collect(module_ctx):
-    """Builds a slice for every `from_package` tag of the root module.
+    """Builds a slice for every `from_package` tag of every module.
 
-    Fails when a non-root module declares a `from_package` tag.
+    Fails when two slices of one module have the same config.
 
     Args:
         module_ctx: A `module_ctx`.
 
     Returns:
-        A `list` of slices from `slices.new`, in tag order.
+        A `list` of slices from `slices.new`, in module order, then tag
+        order.
     """
     collected = _collect_or_error(
         module_ctx.modules,
@@ -542,19 +552,35 @@ def _evaluate_or_error(
         ),
     ))
 
+def _stale_message(slice):
+    """The stale message for a slice, by who can regenerate it."""
+    if slice.is_root:
+        return slice_messages.stale(slice.dir, slice.config)
+    return slice_messages.stale_dependency(
+        slice.dir,
+        slice.config,
+        slice.module_name,
+    )
+
 def _stale_warning(slice, reasons):
     return "WARNING: {msg}. Reasons: {reasons}".format(
-        msg = slice_messages.stale(slice.dir, slice.config),
+        msg = _stale_message(slice),
         reasons = "; ".join(reasons),
     )
 
 def _evaluate(module_ctx, slice, config_swift_package, config_pkgs):
     """Decides whether a slice is fresh and lists its packages.
 
+    A slice of a dependency module is checked against that module's own
+    `configure_swift_package` tag and no patches, since its cache was written
+    with the module as the root. Its local packages keep their absolute
+    paths: a workspace-relative path would resolve against the root module.
+
     Args:
         module_ctx: A `module_ctx`.
         slice: A slice from `slices.new`.
-        config_swift_package: A `configure_swift_package` tag or `None`.
+        config_swift_package: The `configure_swift_package` tag of the module
+            that declares the slice, or `None`.
         config_pkgs: A `dict` of name to `configure_package` tag.
 
     Returns:
@@ -579,9 +605,11 @@ def _evaluate(module_ctx, slice, config_swift_package, config_pkgs):
         module_ctx,
         slice,
         config_swift_package,
-        config_pkgs,
+        config_pkgs if slice.is_root else {},
         directory = paths.dirname(abs_swift),
-        bazel_workspace_root = _bazel_workspace_root(slice.swift, abs_swift),
+        bazel_workspace_root = (
+            _bazel_workspace_root(slice.swift, abs_swift) if slice.is_root else ""
+        ),
     )
     if evaluated.error != None:
         fail(evaluated.error)
@@ -640,6 +668,95 @@ def _root_module_aliases(evaluated):
             ).format(first_dir))
             break
     return result if result != None else {}
+
+def _with_pkgs(evaluated, pkgs):
+    """A copy of an evaluated slice that contributes only `pkgs`."""
+    return struct(
+        slice = evaluated.slice,
+        stale = evaluated.stale,
+        reasons = evaluated.reasons,
+        pkgs = pkgs,
+        pkg_info = evaluated.pkg_info,
+        module_aliases_by_id = evaluated.module_aliases_by_id,
+    )
+
+def _owners(evaluated):
+    """Decides which module's slices provide each package identity.
+
+    The root module's slices win: an identity that any root slice knows,
+    fresh or stale, comes from the root slices alone. Any other identity
+    comes from the dependency module that declares it. When several
+    dependency modules declare it with the same pins, the first one in module
+    order provides it. When their pins differ, it is a conflict.
+
+    Args:
+        evaluated: A `list` of `slice_declarations.evaluate` results, in
+            module order.
+
+    Returns:
+        A `struct(groups, conflicts)`. `groups` is a `list` of `list`s of
+        evaluated slices, one per module that provides a package, root first;
+        each slice's `pkgs` holds only the identities its module provides.
+        `conflicts` is a `dict` of identity to the `list` of the names of
+        the modules that disagree.
+    """
+    root = [e for e in evaluated if e.slice.is_root]
+    root_ids = {identity: None for e in root for identity in e.pkgs}
+
+    by_module = {}
+    for e in evaluated:
+        if not e.slice.is_root:
+            by_module.setdefault(e.slice.module_key, []).append(e)
+
+    # identity -> module key -> the set of pins the module's slices hold. A
+    # stale slice can hold an identity without a pin; it takes no side.
+    pins = {}
+    for key, module_evaluated in by_module.items():
+        for e in module_evaluated:
+            for identity, entry in e.pkgs.items():
+                if identity in root_ids:
+                    continue
+                module_pins = pins.setdefault(identity, {}).setdefault(key, {})
+                if entry.pin_key != None:
+                    module_pins[entry.pin_key] = None
+
+    owner_by_id = {}
+    conflicts = {}
+    for identity, pins_by_module in pins.items():
+        keys = list(pins_by_module.keys())
+        want = None
+        differing = []
+        for key in keys:
+            have = sorted(pins_by_module[key].keys())
+            if not have:
+                continue
+            if want == None:
+                want = have
+                differing.append(key)
+            elif have != want:
+                differing.append(key)
+
+        # The first module with a pin provides the identity.
+        owner_by_id[identity] = differing[0] if differing else keys[0]
+        if len(differing) > 1:
+            conflicts[identity] = [
+                by_module[key][0].slice.module_name
+                for key in differing
+            ]
+
+    groups = [root] if root else []
+    for key, module_evaluated in by_module.items():
+        group = [
+            _with_pkgs(e, {
+                identity: entry
+                for identity, entry in e.pkgs.items()
+                if owner_by_id.get(identity) == key and identity not in conflicts
+            })
+            for e in module_evaluated
+        ]
+        if [e for e in group if e.pkgs]:
+            groups.append(group)
+    return struct(groups = groups, conflicts = conflicts)
 
 def _group_slice(evaluated, identity, group):
     """The slice whose entry a merge group was built from."""
@@ -792,15 +909,17 @@ def _declare(
         package_rules = _DEFAULT_RULES):
     """Declares the repositories of the evaluated slices.
 
-    Per identity: one repository when every slice holds the same package;
-    otherwise one hidden repository per group plus an alias repository; and a
-    stale repository when only stale slices know the identity. The root
-    slices also get one `@swift_package`.
+    Each identity comes from the slices of one module; see `_owners`. Per
+    identity: one repository when every slice of that module holds the same
+    package; otherwise one hidden repository per group plus an alias
+    repository; and a stale repository when only stale slices know the
+    identity, or when dependency modules pin it differently. The root slices
+    also get one `@swift_package`.
 
     Args:
         module_ctx: A `module_ctx`.
         evaluated: A `list` of `slice_declarations.evaluate` results for
-            the root module's slices.
+            the slices of every module, in module order.
         config_pkgs: A `dict` of name to `configure_package` tag.
         config_swift_package: A `configure_swift_package` tag or `None`.
         target_mods_by_repo: A `dict` of repository name to target
@@ -816,10 +935,30 @@ def _declare(
         A `struct(direct, direct_dev)` of repository names for the root
         module.
     """
-    merged = slice_merge.merge([_to_merge_entry(e) for e in evaluated])
-    first_by_config = {}
-    for e in evaluated:
-        first_by_config.setdefault(e.slice.config, e)
+    owners = _owners(evaluated)
+
+    # One merge per module: `identical` and the configs of an alias
+    # repository are relative to the slices of the module that provides the
+    # identity.
+    merged_groups = []
+    merged = {}
+    for group_evaluated in owners.groups:
+        group_merged = slice_merge.merge([
+            _to_merge_entry(e)
+            for e in group_evaluated
+        ])
+        first_by_config = {}
+        for e in group_evaluated:
+            first_by_config.setdefault(e.slice.config, e)
+        merged_groups.append(struct(
+            evaluated = group_evaluated,
+            merged = group_merged,
+            first_by_config = first_by_config,
+        ))
+        merged.update(group_merged)
+    for identity in owners.conflicts:
+        merged[identity] = struct(groups = [])
+    merged = {identity: merged[identity] for identity in sorted(merged.keys())}
 
     module_aliases_by_id = _root_module_aliases(evaluated)
     dep_module_aliases = json.encode(module_aliases_by_id) if module_aliases_by_id else ""
@@ -842,6 +981,11 @@ def _declare(
 
     def _declare_pkg(name, identity, group):
         slice = _group_slice(evaluated, identity, group)
+
+        # A dependency module's cache may come from another Swift than the
+        # root module builds with, and the root module cannot regenerate it.
+        # So a mismatch only warns.
+        swift_version_mismatch = "error" if slice.is_root else "warning"
         entry = group.entry
         dep = entry.dep
         repo_name = bazel_repo_names.from_identity(identity)
@@ -874,49 +1018,68 @@ def _declare(
             desc_manifest = entry.desc_label,
             swift_version = slices.cache_label(slice, _MAIN, "swift_version.txt"),
             slice_dir = slice.dir,
+            swift_version_mismatch = swift_version_mismatch,
             **dicts.add(repo.kwargs, slice_kwargs)
         )
 
-    for identity, m in merged.items():
-        repo_name = bazel_repo_names.from_identity(identity)
-        if m.identical:
-            _declare_pkg(repo_name, identity, m.groups[0])
-            continue
-        if not m.groups:
-            stale_slice = [
-                e.slice
-                for e in evaluated
-                if e.stale and identity in e.pkgs
-            ][0]
-            package_rules.stale(
-                name = repo_name,
-                message = slice_messages.stale(stale_slice.dir, stale_slice.config),
-            )
-            continue
-        branches = {}
-        for group in m.groups:
-            group_repo = slice_merge.repo_name(identity, group.index)
-            _declare_pkg(group_repo, identity, group)
-            for config in group.configs:
-                branches.setdefault(config, group_repo)
-        stale_messages = {}
-        for config in m.stale_configs:
-            if config in branches:
-                continue
-            branches[config] = ""
-            e = first_by_config[config]
-            if e.stale:
-                stale_messages[config] = slice_messages.stale(e.slice.dir, config)
-            else:
-                stale_messages[config] = slice_messages.missing(e.slice.dir, config, identity)
-        package_rules.aliases(
-            name = repo_name,
-            branches = branches,
-            stale_messages = stale_messages,
+    for identity in sorted(owners.conflicts.keys()):
+        package_rules.stale(
+            name = bazel_repo_names.from_identity(identity),
+            message = slice_messages.conflict(
+                identity,
+                owners.conflicts[identity],
+            ),
         )
+
+    for mg in merged_groups:
+        for identity, m in mg.merged.items():
+            repo_name = bazel_repo_names.from_identity(identity)
+            if m.identical:
+                _declare_pkg(repo_name, identity, m.groups[0])
+                continue
+            if not m.groups:
+                stale_slice = [
+                    e.slice
+                    for e in mg.evaluated
+                    if e.stale and identity in e.pkgs
+                ][0]
+                package_rules.stale(
+                    name = repo_name,
+                    message = _stale_message(stale_slice),
+                )
+                continue
+            branches = {}
+            for group in m.groups:
+                group_repo = slice_merge.repo_name(identity, group.index)
+                _declare_pkg(group_repo, identity, group)
+                for config in group.configs:
+                    branches.setdefault(config, group_repo)
+            stale_messages = {}
+            for config in m.stale_configs:
+                if config in branches:
+                    continue
+                branches[config] = ""
+                e = mg.first_by_config[config]
+                if e.stale:
+                    stale_messages[config] = _stale_message(e.slice)
+                else:
+                    stale_messages[config] = slice_messages.missing(e.slice.dir, config, identity)
+            package_rules.aliases(
+                name = repo_name,
+                branches = branches,
+                stale_messages = stale_messages,
+            )
 
     root = [e for e in evaluated if e.slice.is_root]
     if not root:
+        # A dependency module lists `swift_package` in its `use_repo`, as
+        # `bazel mod tidy` writes it when that module is the root. Bazel
+        # rejects a `use_repo` name that the extension does not declare, so
+        # declare one that fails only when it is fetched.
+        package_rules.stale(
+            name = _SWIFT_PACKAGE_REPO_NAME,
+            message = slice_messages.tool_unavailable(),
+        )
         return struct(direct = [], direct_dev = [])
 
     package_rules.tool_repo(**_swift_package_kwargs(

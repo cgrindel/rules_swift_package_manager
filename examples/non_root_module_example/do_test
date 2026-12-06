@@ -1,0 +1,90 @@
+#!/usr/bin/env bash
+
+set -o errexit -o nounset -o pipefail
+
+# Use the Bazel binary specified by the integration test. Otherwise, fall back
+# to bazel.
+bazel="${BIT_BAZEL_BINARY:-bazel}"
+
+fail() {
+  echo >&2 "${@}"
+  exit 1
+}
+
+assert_contains() {
+  local expected="${1}"
+  local actual="${2}"
+  [[ "${actual}" == *"${expected}"* ]] \
+    || fail "Expected to contain: ${expected}, actual: ${actual}"
+}
+
+slice="greeter_module/swift_deps/any"
+tmp="$(mktemp -d)"
+saved=false
+
+# Copies the slice aside, without SwiftPM scratch dirs.
+save_slice() {
+  rm -rf "${slice}/.build" "${tmp}/any"
+  cp -R "${slice}" "${tmp}/any"
+  saved=true
+}
+
+restore_slice() {
+  rm -rf "${slice}"
+  cp -R "${tmp}/any" "${slice}"
+  saved=false
+}
+
+# A failed assertion must not leave a modified slice behind, which matters
+# when this runs from the source tree.
+cleanup() {
+  if [[ "${saved}" == true ]]; then
+    restore_slice
+  fi
+  rm -rf "${tmp}"
+}
+trap cleanup EXIT
+
+"${bazel}" run //:tidy
+
+# MARK: - The root module does not use rules_swift_package_manager
+
+"${bazel}" build //...
+
+output="$("${bazel}" run //Sources/App 2>&1)"
+assert_contains "hello, non_root_module_example, from greeter_module" "${output}"
+
+# `greeter_module` lists `swift_package` in its `use_repo`, so the repository
+# exists. It manages the root module's slices and this root module has none,
+# so using it fails.
+if output="$("${bazel}" build @@rules_swift_package_manager++swift_deps+swift_package//:cache 2>&1)"; then
+  fail "Expected @swift_package to fail without root slices: ${output}"
+fi
+assert_contains "the root module declares none" "${output}"
+
+# MARK: - Swift version check
+
+# The root module cannot regenerate another module's slice, so a Swift
+# version mismatch with it warns instead of failing the build.
+save_slice
+echo "1.0.0" >"${slice}/swift_deps_cache/_main/swift_version.txt"
+output="$("${bazel}" build //Sources/App 2>&1)"
+assert_contains "WARNING: \`swift_deps_cache\` for slice \`swift_deps/any\`" "${output}"
+assert_contains "was produced by Swift 1.0" "${output}"
+restore_slice
+
+# MARK: - Cache reproducibility
+
+# `greeter_module` generates its slice when it is the root module.
+# Regenerating the slice must not change it.
+save_slice
+(
+  cd greeter_module
+  "${bazel}" build //...
+  "${bazel}" run @swift_package//:cache
+  "${bazel}" shutdown
+)
+diff -r --exclude=.build "${tmp}/any" "${slice}" \
+  || fail "The cache step changed the checked-in slice."
+rm -rf "${slice}/.build"
+saved=false

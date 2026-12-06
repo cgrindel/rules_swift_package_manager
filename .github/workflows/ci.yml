@@ -81,6 +81,8 @@ jobs:
             runner: xcode-27
           - test: '@@//examples:nimble_example_test_bazel_.bazelversion'
             runner: xcode-27
+          - test: '@@//examples:non_root_module_example_test_bazel_.bazelversion'
+            runner: xcode-27
           - test: '@@//examples:objc_code_test_bazel_.bazelversion'
             runner: xcode-27
           - test: '@@//examples:phone_number_kit_test_bazel_.bazelversion'

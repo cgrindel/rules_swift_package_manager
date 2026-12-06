@@ -10,6 +10,7 @@ layout.
 <!-- MARKDOWN TOC: BEGIN -->
 * [What changed](#what-changed)
 * [Migrate step by step](#migrate-step-by-step)
+* [Slices in dependency modules](#slices-in-dependency-modules)
 * [Known limitations](#known-limitations)
 * [Troubleshooting](#troubleshooting)
   * [Stale slice](#stale-slice)
@@ -20,7 +21,9 @@ layout.
   * [Swift version mismatch](#swift-version-mismatch)
   * [Leftover `Package.resolved`](#leftover-packageresolved)
   * [Missing `.bazelignore` entry](#missing-bazelignore-entry)
-  * [Non-root module](#non-root-module)
+  * [Stale slice of another module](#stale-slice-of-another-module)
+  * [Modules pin a package differently](#modules-pin-a-package-differently)
+  * [`@swift_package` without root slices](#swift_package-without-root-slices)
   * [Registry package](#registry-package)
 <!-- MARKDOWN TOC: END -->
 
@@ -53,8 +56,9 @@ layout.
   cache. See [Swift version mismatch](#swift-version-mismatch).
 - Manifests are still evaluated with `-Xbuild-tools-swiftc -DBAZEL`, so `#if BAZEL` keeps working
   ([#2159]).
-- Not supported in v2 yet: Swift package registries ([#2699]) and `from_package` in a non-root
-  module ([#2641]).
+- Any module may declare `from_package`, and the root module's slices take precedence. See
+  [Slices in dependency modules](#slices-in-dependency-modules).
+- Not supported in v2 yet: Swift package registries ([#2699]).
 
 ## Migrate step by step
 
@@ -115,6 +119,38 @@ For a second slice, for example a Linux one next to an Apple one, run `init` onc
 add one `include()` per slice. Generate the Linux slice with `bazel run @swift_package//:cache` on a
 Linux machine or CI job and commit it.
 
+## Slices in dependency modules
+
+A Bazel module that is not the root module may declare `from_package` slices. The
+[non-root module example](/examples/non_root_module_example) shows a root module that does not use
+this ruleset and depends on a module that does.
+
+The extension decides package by package which module's slices to use:
+
+- If any slice of the root module knows the package, only the root slices are used. Slices of other
+  modules are ignored for that package, even when the root slice is stale.
+- Otherwise the package comes from the dependency module that declares it. Several dependency
+  modules may declare it as long as they pin it the same way.
+- If dependency modules pin the package differently, the package fails when it is fetched. Add the
+  package to a `Package.swift` of the root module and generate the root slices; the root pin then
+  applies to every module.
+
+Packages are chosen one at a time, so a dependency module's package can end up building against a
+root-pinned version of one of its dependencies. If that breaks, add the dependent package to the
+root `Package.swift` as well, so that SwiftPM resolves them together.
+
+Other differences for a dependency module's slice:
+
+- A Swift version mismatch prints a warning and the build continues. The root module cannot
+  regenerate another module's slice.
+- `@swift_package` manages the root module's slices only. A module generates its own slices when it
+  is the root module, for example in its own repository.
+- Its staleness is checked against its own module's `configure_swift_package` tag. Root
+  `configure_package` patches are not part of the check.
+- Its local packages are stored with absolute paths.
+- A module published to a Bazel registry cannot use `include()`. Copy the `from_package` tag from
+  `inc.MODULE.bazel` into the module's `MODULE.bazel` before you publish it.
+
 ## Known limitations
 
 - In the alias layout, used when two slices pin a package differently, `bazel_target_*` changes land
@@ -125,7 +161,6 @@ Linux machine or CI job and commit it.
 - `bazel run @swift_package//:update` updates every package; it takes no package arguments.
 - Registry packages fail until [#2699] lands. The registry example keeps its v1 setup and is not
   tested until then.
-- `from_package` in a non-root module fails ([#2641]).
 
 ## Troubleshooting
 
@@ -187,6 +222,10 @@ Swift 6.4; run `bazel run @swift_package//:cache`
 Rerun `cache` on each host OS and commit. To build anyway for a while, pass
 `--@rules_swift_package_manager//:swift_version_check=off`.
 
+For a slice of a dependency module, the same message is a warning that starts with `WARNING:` and
+the build continues. To cache those packages with your Swift, add them to a `Package.swift` of the
+root module.
+
 ### Leftover `Package.resolved`
 
 ```
@@ -206,14 +245,38 @@ Do what it says; see step 3.
 
 Checkouts under `.build` often contain `BUILD.bazel` files, so they must be ignored.
 
-### Non-root module
+### Stale slice of another module
 
 ```
-`from_package` slices are only supported in the root module for now (module `<name>`); see
-https://github.com/cgrindel/rules_swift_package_manager/issues/2641
+slice `swift_deps/any` (config `...`) of module `<name>` is stale; report it to the maintainers of
+`<name>`, or add the packages it provides to a `Package.swift` of the root module, whose slices
+take precedence
 ```
 
-A dependency module declares `from_package`. This is not supported in v2 yet.
+A dependency module's slice does not match its inputs. You cannot regenerate it from your
+workspace. Declare the packages you need in the root module, or get a fixed release of the module.
+
+### Modules pin a package differently
+
+```
+modules `<a>`, `<b>` pin package `<identity>` differently and the root module does not declare it;
+add `<identity>` to a `Package.swift` of the root module and generate its slices, which take
+precedence over the slices of other modules
+```
+
+Two dependency modules resolved the package to different versions. Add it to the root
+`Package.swift` and run `bazel run @swift_package//:resolve`. If the root module has no slice yet,
+create one first with `init`, as in [Migrate step by step](#migrate-step-by-step).
+
+### `@swift_package` without root slices
+
+```
+`@swift_package` manages the slices of the root module, and the root module declares none; a module
+can only manage its own slices when it is the root module
+```
+
+Only dependency modules declare slices. Run the `@swift_package` targets from the workspace of the
+module that owns the slice, or create a root slice with `init`.
 
 ### Registry package
 
