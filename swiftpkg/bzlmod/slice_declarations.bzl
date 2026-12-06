@@ -571,17 +571,19 @@ def _stale_warning(slice, reasons):
 def _evaluate(module_ctx, slice, config_swift_package, config_pkgs):
     """Decides whether a slice is fresh and lists its packages.
 
-    A slice of a dependency module is checked against that module's own
-    `configure_swift_package` tag and no patches, since its cache was written
-    with the module as the root. Its local packages keep their absolute
-    paths: a workspace-relative path would resolve against the root module.
+    A slice is checked against the `configure_swift_package` and
+    `configure_package` tags of the module that declares it, since its cache
+    was written with that module as the root. The local packages of a
+    dependency module's slice keep their absolute paths: a workspace-relative
+    path would resolve against the root module.
 
     Args:
         module_ctx: A `module_ctx`.
         slice: A slice from `slices.new`.
         config_swift_package: The `configure_swift_package` tag of the module
             that declares the slice, or `None`.
-        config_pkgs: A `dict` of name to `configure_package` tag.
+        config_pkgs: A `dict` of name to `configure_package` tag, for the
+            tags of the module that declares the slice.
 
     Returns:
         A `struct` with:
@@ -605,7 +607,7 @@ def _evaluate(module_ctx, slice, config_swift_package, config_pkgs):
         module_ctx,
         slice,
         config_swift_package,
-        config_pkgs if slice.is_root else {},
+        config_pkgs,
         directory = paths.dirname(abs_swift),
         bazel_workspace_root = (
             _bazel_workspace_root(slice.swift, abs_swift) if slice.is_root else ""
@@ -680,6 +682,17 @@ def _with_pkgs(evaluated, pkgs):
         module_aliases_by_id = evaluated.module_aliases_by_id,
     )
 
+def _ownership_pin(entry):
+    """The pin that modules must agree on to share a package.
+
+    A source control pin is compared by revision alone. `Package.resolved`
+    records the URL as each manifest spells it, so two modules can name one
+    repository as `.../swift-log` and `.../swift-log.git`.
+    """
+    if entry.kind == "source_control":
+        return entry.pin_key.rsplit("@", 1)[-1]
+    return entry.pin_key
+
 def _owners(evaluated):
     """Decides which module's slices provide each package identity.
 
@@ -711,6 +724,9 @@ def _owners(evaluated):
     # identity -> module key -> the set of pins the module's slices hold. A
     # stale slice can hold an identity without a pin; it takes no side.
     pins = {}
+
+    # identity -> the keys of the modules with a fresh entry for it.
+    fresh = {}
     for key, module_evaluated in by_module.items():
         for e in module_evaluated:
             for identity, entry in e.pkgs.items():
@@ -718,7 +734,9 @@ def _owners(evaluated):
                     continue
                 module_pins = pins.setdefault(identity, {}).setdefault(key, {})
                 if entry.pin_key != None:
-                    module_pins[entry.pin_key] = None
+                    module_pins[_ownership_pin(entry)] = None
+                if not e.stale:
+                    fresh.setdefault(identity, {})[key] = None
 
     owner_by_id = {}
     conflicts = {}
@@ -736,8 +754,14 @@ def _owners(evaluated):
             elif have != want:
                 differing.append(key)
 
-        # The first module with a pin provides the identity.
-        owner_by_id[identity] = differing[0] if differing else keys[0]
+        # The first module with a fresh entry provides the identity, so a
+        # stale slice never hides a fresh one with the same pin. Without a
+        # fresh entry, the first module with a pin does.
+        fresh_keys = [key for key in keys if key in fresh.get(identity, {})]
+        if fresh_keys:
+            owner_by_id[identity] = fresh_keys[0]
+        else:
+            owner_by_id[identity] = differing[0] if differing else keys[0]
         if len(differing) > 1:
             conflicts[identity] = [
                 by_module[key][0].slice.module_name
@@ -906,7 +930,8 @@ def _declare(
         matched_target_mod_repos,
         available_target_mod_repos,
         inference_config,
-        package_rules = _DEFAULT_RULES):
+        package_rules = _DEFAULT_RULES,
+        config_pkgs_by_module = {}):
     """Declares the repositories of the evaluated slices.
 
     Each identity comes from the slices of one module; see `_owners`. Per
@@ -920,8 +945,10 @@ def _declare(
         module_ctx: A `module_ctx`.
         evaluated: A `list` of `slice_declarations.evaluate` results for
             the slices of every module, in module order.
-        config_pkgs: A `dict` of name to `configure_package` tag.
-        config_swift_package: A `configure_swift_package` tag or `None`.
+        config_pkgs: A `dict` of name to `configure_package` tag, for the
+            root module's tags. They apply to the packages of root slices.
+        config_swift_package: The root module's `configure_swift_package`
+            tag or `None`.
         target_mods_by_repo: A `dict` of repository name to target
             modifications.
         matched_target_mod_repos: A mutable `dict` recording the repository
@@ -930,6 +957,9 @@ def _declare(
             user-visible repository name.
         inference_config: Root-owned dependency inference configuration.
         package_rules: The repository rules. Tests pass fakes.
+        config_pkgs_by_module: A `dict` of `slice.module_key` to a `dict` of
+            name to `configure_package` tag, for the dependency modules. A
+            module's tags apply to the packages its slices provide.
 
     Returns:
         A `struct(direct, direct_dev)` of repository names for the root
@@ -989,7 +1019,10 @@ def _declare(
         entry = group.entry
         dep = entry.dep
         repo_name = bazel_repo_names.from_identity(identity)
-        config_pkg = swift_deps_common.config_pkg_for(config_pkgs, dep)
+        slice_config_pkgs = config_pkgs
+        if not slice.is_root:
+            slice_config_pkgs = config_pkgs_by_module.get(slice.module_key, {})
+        config_pkg = swift_deps_common.config_pkg_for(slice_config_pkgs, dep)
         repo = swift_deps_common.pkg_repo_kwargs(
             name = name,
             dep = dep,

@@ -682,7 +682,7 @@ def _config_pkg(name, patches = [], patch_args = [], publicly_expose_all_targets
         publicly_expose_all_targets = publicly_expose_all_targets,
     )
 
-def _declare(evaluated, config_pkgs = {}, target_mods_by_repo = {}):
+def _declare(evaluated, config_pkgs = {}, target_mods_by_repo = {}, config_pkgs_by_module = {}):
     """Runs `declare` with fake rules.
 
     Returns:
@@ -709,6 +709,7 @@ def _declare(evaluated, config_pkgs = {}, target_mods_by_repo = {}):
         available,
         _inference_config(),
         package_rules = struct(**{kind: _rule(kind) for kind in calls}),
+        config_pkgs_by_module = config_pkgs_by_module,
     )
     return struct(result = result, calls = calls, matched = matched, available = available)
 
@@ -1411,6 +1412,120 @@ dependency_modules_that_agree_share_a_repo_test = unittest.make(
     _dependency_modules_that_agree_share_a_repo_test,
 )
 
+def _dependency_modules_agree_by_revision_test(ctx):
+    env = unittest.begin(ctx)
+
+    # `Package.resolved` keeps each manifest's spelling of the URL. The same
+    # revision under `.../swift-log` and `.../swift-log.git` is no conflict.
+    entry = _fresh_entry("deps/any", "swift-log", "aaa", module = "dep_b")
+    dot_git = struct(
+        kind = entry.kind,
+        pin_key = "{}.git@aaa".format(_LOG_URL),
+        dump_text = entry.dump_text,
+        desc_text = entry.desc_text,
+        dump_label = entry.dump_label,
+        desc_label = entry.desc_label,
+        local_path = entry.local_path,
+        dep = entry.dep,
+        swift_version = entry.swift_version,
+    )
+    actual = _declare([
+        _fresh("deps/any", _MACOS, {"swift-log": "aaa"}, module = "dep_a"),
+        _fresh(
+            "deps/any",
+            _MACOS,
+            {},
+            extra_pkgs = {"swift-log": dot_git},
+            module = "dep_b",
+        ),
+    ])
+    asserts.equals(env, [_TOOL_UNAVAILABLE], actual.calls["stale"])
+    asserts.equals(
+        env,
+        ["swiftpkg_swift_log"],
+        [k["name"] for k in actual.calls["git"]],
+    )
+
+    return unittest.end(env)
+
+dependency_modules_agree_by_revision_test = unittest.make(
+    _dependency_modules_agree_by_revision_test,
+)
+
+def _fresh_dependency_slice_beats_stale_one_test(ctx):
+    env = unittest.begin(ctx)
+
+    # `dep_a` comes first but its slice is stale. `dep_b` has a fresh entry
+    # with the same pin, so `dep_b` provides the package.
+    stale = _stale("deps/any", _MACOS, ["swift-log"], module = "dep_a")
+    stale = struct(
+        slice = stale.slice,
+        stale = True,
+        reasons = stale.reasons,
+        pkgs = {"swift-log": struct(
+            kind = "source_control",
+            pin_key = "{}@aaa".format(_LOG_URL),
+            swift_version = None,
+        )},
+        pkg_info = None,
+        module_aliases_by_id = {},
+    )
+    actual = _declare([
+        stale,
+        _fresh("deps/any", _MACOS, {"swift-log": "aaa"}, module = "dep_b"),
+    ])
+    asserts.equals(env, [_TOOL_UNAVAILABLE], actual.calls["stale"])
+    asserts.equals(
+        env,
+        [Label("@@dep_b+//deps/any:swift_deps_cache/swift-log/dump.json")],
+        [k["dump_manifest"] for k in actual.calls["git"]],
+    )
+
+    return unittest.end(env)
+
+fresh_dependency_slice_beats_stale_one_test = unittest.make(
+    _fresh_dependency_slice_beats_stale_one_test,
+)
+
+def _configure_package_follows_the_providing_module_test(ctx):
+    env = unittest.begin(ctx)
+
+    root_patch = Label("@@//patches:root.patch")
+    dep_patch = Label("@@dep_a+//patches:dep.patch")
+    actual = _declare(
+        [
+            _fresh("swift/macos", _MACOS, {"swift-log": "aaa"}),
+            _fresh(
+                "deps/any",
+                _MACOS,
+                {"swift-log": "bbb", "swift-nio": "ccc"},
+                module = "dep_a",
+            ),
+        ],
+        # The root module configures both packages; so does `dep_a`.
+        config_pkgs = {
+            "swift-log": _config_pkg("swift-log", patches = [root_patch]),
+            "swift-nio": _config_pkg("swift-nio", patches = [root_patch]),
+        },
+        config_pkgs_by_module = {"dep_a@1.0.0": {
+            "swift-log": _config_pkg("swift-log", patches = [dep_patch]),
+            "swift-nio": _config_pkg("swift-nio", patches = [dep_patch]),
+        }},
+    )
+
+    # Each package takes the tags of the module whose slice provides it.
+    asserts.equals(
+        env,
+        {"swiftpkg_swift_log": [root_patch], "swiftpkg_swift_nio": [dep_patch]},
+        {k["name"]: k["patches"] for k in actual.calls["git"]},
+    )
+
+    return unittest.end(env)
+
+configure_package_follows_the_providing_module_test = unittest.make(
+    _configure_package_follows_the_providing_module_test,
+)
+
 def _dependency_modules_that_disagree_conflict_test(ctx):
     env = unittest.begin(ctx)
 
@@ -1604,6 +1719,9 @@ def slice_declarations_test_suite():
         stale_root_slice_still_wins_test,
         dependency_module_without_root_slices_test,
         dependency_modules_that_agree_share_a_repo_test,
+        dependency_modules_agree_by_revision_test,
+        fresh_dependency_slice_beats_stale_one_test,
+        configure_package_follows_the_providing_module_test,
         dependency_modules_that_disagree_conflict_test,
         stale_dependency_slice_names_its_module_test,
         fresh_slice_missing_identity_gets_missing_message_test,

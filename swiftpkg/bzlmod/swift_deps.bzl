@@ -336,10 +336,20 @@ def _swift_deps_impl(module_ctx):
     inference_config = _inference_configuration(module_ctx.modules)
     if inference_config.error:
         fail(inference_config.error)
+
+    # A module's `configure_package` tags apply to the packages that its own
+    # slices provide. `config_pkgs` holds the root module's tags.
     config_pkgs = {}
+    config_pkgs_by_module = {}
     for mod in module_ctx.modules:
-        for config_pkg in mod.tags.configure_package:
-            config_pkgs[config_pkg.name] = config_pkg
+        module_config_pkgs = {
+            config_pkg.name: config_pkg
+            for config_pkg in mod.tags.configure_package
+        }
+        if mod.is_root:
+            config_pkgs = module_config_pkgs
+        else:
+            config_pkgs_by_module[slices.module_key(mod.name, mod.version)] = module_config_pkgs
 
     # Each module's slices are checked against that module's own tag. Only
     # the root module's tag configures `@swift_package`.
@@ -370,7 +380,9 @@ multiple.\
                 module_ctx,
                 slice,
                 config_swift_package_by_module.get(slice.module_key),
-                config_pkgs,
+                (
+                    config_pkgs if slice.is_root else config_pkgs_by_module.get(slice.module_key, {})
+                ),
             )
             for slice in all_slices
         ]
@@ -383,6 +395,7 @@ multiple.\
             matched_target_mod_repos,
             available_target_mod_repos,
             inference_config,
+            config_pkgs_by_module = config_pkgs_by_module,
         )
         direct_dep_repo_names.extend(repo_names.direct)
         direct_dev_dep_repo_names.extend(repo_names.direct_dev)

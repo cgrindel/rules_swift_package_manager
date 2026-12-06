@@ -130,7 +130,7 @@ The extension decides package by package which module's slices to use:
 - If any slice of the root module knows the package, only the root slices are used. Slices of other
   modules are ignored for that package, even when the root slice is stale.
 - Otherwise the package comes from the dependency module that declares it. Several dependency
-  modules may declare it as long as they pin it the same way.
+  modules may declare it as long as they pin it to the same revision.
 - If dependency modules pin the package differently, the package fails when it is fetched. Add the
   package to a `Package.swift` of the root module and generate the root slices; the root pin then
   applies to every module.
@@ -145,8 +145,9 @@ Other differences for a dependency module's slice:
   regenerate another module's slice.
 - `@swift_package` manages the root module's slices only. A module generates its own slices when it
   is the root module, for example in its own repository.
-- Its staleness is checked against its own module's `configure_swift_package` tag. Root
-  `configure_package` patches are not part of the check.
+- It uses its own module's `configure_package` and `configure_swift_package` tags. The root
+  module's tags apply only to packages that root slices provide.
+- The SE-0339 module aliases of its `Package.swift` are not applied. Only the root module's are.
 - Its local packages are stored with absolute paths.
 - A module published to a Bazel registry cannot use `include()`. Copy the `from_package` tag from
   `inc.MODULE.bazel` into the module's `MODULE.bazel` before you publish it.
