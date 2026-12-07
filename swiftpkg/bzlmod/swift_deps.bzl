@@ -4,6 +4,7 @@ load("@bazel_skylib//lib:dicts.bzl", "dicts")
 load("@bazel_skylib//lib:paths.bzl", "paths")
 load("//swiftpkg/internal:bazel_repo_names.bzl", "bazel_repo_names")
 load("//swiftpkg/internal:bazel_target_mods.bzl", "bazel_target_mods")
+load("//swiftpkg/internal:declared_repos.bzl", "declared_repos")
 load("//swiftpkg/internal:header_symlinks.bzl", "header_symlinks")
 load("//swiftpkg/internal:local_swift_package.bzl", "local_swift_package")
 load("//swiftpkg/internal:pkginfo_dependencies.bzl", "pkginfo_dependencies")
@@ -520,7 +521,7 @@ def _declare_pkgs_from_package(
         if dep_repo_name in target_mods_by_repo:
             matched_target_mod_repos[dep_repo_name] = True
 
-    # Record every package repository declared below so that each package
+    # Mark every package repository declared below so that each package
     # repository can read the effective minimum OS versions of the
     # dependencies that exist without failing on ones that do not.
     package_repos = _declare_package_repos(all_deps_by_id)
@@ -585,44 +586,44 @@ the Swift package to make it available.\
 
     return direct_dep_repo_names
 
-_PACKAGE_REPOS_REPO_NAME = "swift_deps_package_repos"
+_DECLARED_REPOS_REPO_NAME = "swift_deps_declared_repos"
 
-_PACKAGE_REPOS_FILE = "package_repos.json"
+def _swift_deps_declared_repos_impl(repository_ctx):
+    # One empty marker per declared repository. A package repository checks,
+    # and watches, only the markers of its own dependencies (see
+    # `pkg_ctxs.bzl`). A single list of every repository would make each
+    # package depend on every other one, so that adding, removing or renaming
+    # any package would refetch all of them.
+    for repo_name in repository_ctx.attr.repo_names:
+        repository_ctx.file(
+            "{}/{}".format(declared_repos.DIRECTORY, repo_name),
+            "",
+            executable = False,
+        )
+    repository_ctx.file("BUILD.bazel", "", executable = False)
 
-def _swift_deps_package_repos_impl(repository_ctx):
-    repository_ctx.file(
-        _PACKAGE_REPOS_FILE,
-        content = json.encode_indent(
-            {"repo_names": repository_ctx.attr.repo_names},
-            indent = "  ",
-        ),
-        executable = False,
-    )
-    repository_ctx.file(
-        "BUILD.bazel",
-        content = 'exports_files(["{}"])\n'.format(_PACKAGE_REPOS_FILE),
-        executable = False,
-    )
-
-_swift_deps_package_repos = repository_rule(
-    implementation = _swift_deps_package_repos_impl,
+_swift_deps_declared_repos = repository_rule(
+    implementation = _swift_deps_declared_repos_impl,
     attrs = {
         "repo_names": attr.string_list(
             doc = "The names of every Swift package repository declared by the extension.",
         ),
     },
-    doc = "Lists the Swift package repositories declared by the `swift_deps` extension.",
+    doc = """\
+Marks the Swift package repositories declared by the `swift_deps` extension \
+with one `declared/<repo_name>` file each.\
+""",
 )
 
 def _declare_package_repos(all_deps_by_id):
-    _swift_deps_package_repos(
-        name = _PACKAGE_REPOS_REPO_NAME,
+    _swift_deps_declared_repos(
+        name = _DECLARED_REPOS_REPO_NAME,
         repo_names = sorted([
             bazel_repo_names.from_identity(identity)
             for identity in all_deps_by_id.keys()
         ]),
     )
-    return "@{}//:{}".format(_PACKAGE_REPOS_REPO_NAME, _PACKAGE_REPOS_FILE)
+    return "@{}//:BUILD.bazel".format(_DECLARED_REPOS_REPO_NAME)
 
 def _unresolved_swift_package_repo_impl(repository_ctx):
     repository_ctx.file("BUILD.bazel", "# NOTE: This is a placeholder for unresolved Swift packages.")

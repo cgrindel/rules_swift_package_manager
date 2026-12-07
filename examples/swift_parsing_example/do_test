@@ -29,3 +29,24 @@ assert_match "user=frodo host=shire.example" "${output}"
 wrapper="$( "${bazel}" query --output=build '@swiftpkg_locallow//:LocalLow.rspm' 2>/dev/null )"
 assert_match 'macos_minimum_os = "13.0"' "${wrapper}"
 assert_match 'ios_minimum_os = "16.0"' "${wrapper}"
+
+# LocalLow must record only its own dependency's `declared/` marker from the
+# swift_deps_declared_repos repository, not anything that lists every package
+# repository. Otherwise adding, removing or renaming any package would refetch
+# every package into a new repo contents cache entry. Bazel writes a
+# repository's recorded inputs to `<output_base>/external/@<canonical name>.marker`.
+output_base="$( "${bazel}" info output_base 2>/dev/null )"
+marker_files=( "${output_base}"/external/@*swiftpkg_locallow.marker )
+[[ -f "${marker_files[0]}" ]] || (
+  echo >&2 "Expected a marker file for swiftpkg_locallow in ${output_base}/external"
+  exit 1
+)
+declared_repos_inputs="$(
+  grep -o 'swift_deps_declared_repos//[^ ]*' "${marker_files[0]}" || true
+)"
+[[ "${declared_repos_inputs}" == "swift_deps_declared_repos//declared/swiftpkg_localhigh" ]] || (
+  echo >&2 "Expected swiftpkg_locallow to record only" \
+    "declared/swiftpkg_localhigh from swift_deps_declared_repos, found:"
+  echo >&2 "${declared_repos_inputs}"
+  exit 1
+)
