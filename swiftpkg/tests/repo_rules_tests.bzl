@@ -3,6 +3,7 @@
 load("@bazel_skylib//lib:unittest.bzl", "asserts", "unittest")
 load("//swiftpkg/internal:bazel_target_mods.bzl", "bazel_target_mods")
 load("//swiftpkg/internal:repo_rules.bzl", "repo_rules")
+load(":testutils.bzl", "testutils")
 
 def _download_artifacts_test(ctx):
     """download_artifacts downloads remote binary artifacts"""
@@ -305,9 +306,100 @@ make_files_read_only_disabled_noop_test = unittest.make(
     _make_files_read_only_disabled_noop_test,
 )
 
+_DYLIB_BINARY = testutils.new_mach_o_binary(
+    ["cf", "fa", "ed", "fe"],
+    ["06", "00", "00", "00"],
+)
+
+def _artifact_infos_from_path_zip_extract_test(ctx):
+    """zip path triggers extract with output dir named after the zip basename"""
+    env = unittest.begin(ctx)
+
+    extract_calls = []
+
+    def _extract(archive, output = ""):
+        extract_calls.append(struct(archive = archive, output = output))
+
+    def _path(rel):
+        return "/sandbox/" + rel
+
+    # buildifier: disable=unused-variable
+    def _execute(args, environment = {}, quiet = True):
+        return struct(return_code = 0, stdout = "", stderr = "")
+
+    repository_ctx = struct(
+        name = "bzlmodmangled~mybin",
+        extract = _extract,
+        path = _path,
+        execute = _execute,
+        attr = struct(bazel_package_name = "mybin"),
+        os = struct(name = "linux"),
+    )
+
+    result = repo_rules.artifact_infos_from_path(
+        repository_ctx,
+        "/abs/sandbox/MyBin.zip",
+    )
+
+    exp_call = struct(
+        archive = "/abs/sandbox/MyBin.zip",
+        output = "_rspm_local_bin_MyBin",
+    )
+    asserts.equals(
+        env,
+        [exp_call],
+        extract_calls,
+        "extract called with zip and named output dir",
+    )
+    asserts.equals(env, [], result, "empty dir yields no xcframework infos")
+
+    return unittest.end(env)
+
+artifact_infos_from_path_zip_extract_test = unittest.make(
+    _artifact_infos_from_path_zip_extract_test,
+)
+
+def _artifact_infos_from_path_zip_found_test(ctx):
+    """zip path yields xcframework info from extracted contents"""
+    env = unittest.begin(ctx)
+
+    _sandbox = "/sandbox"
+    _extract_dir = "_rspm_local_bin_MyBin"
+    _xcf = _sandbox + "/" + _extract_dir + "/MyBin.xcframework"
+    _fw = _xcf + "/ios-arm64/MyBin.framework"
+    _bin = _fw + "/MyBin"
+
+    repository_ctx = testutils.new_stub_repository_ctx(
+        repo_name = "mybin",
+        sandbox_root = _sandbox,
+        find_results = {
+            _sandbox + "/" + _extract_dir: [_xcf],
+            _xcf: [_fw],
+            _fw: [_bin],
+        },
+        path_exists_results = {_xcf + "/Info.plist": True},
+        binary_contents = {_bin: _DYLIB_BINARY},
+    )
+
+    result = repo_rules.artifact_infos_from_path(
+        repository_ctx,
+        "/abs/path/MyBin.zip",
+    )
+
+    asserts.equals(env, 1, len(result), "one xcframework info returned")
+    asserts.equals(env, _xcf, result[0].path, "xcframework path matches")
+
+    return unittest.end(env)
+
+artifact_infos_from_path_zip_found_test = unittest.make(
+    _artifact_infos_from_path_zip_found_test,
+)
+
 def repo_rules_test_suite():
     return unittest.suite(
         "repo_rules_tests",
+        artifact_infos_from_path_zip_extract_test,
+        artifact_infos_from_path_zip_found_test,
         download_artifacts_test,
         gen_build_files_with_build_file_test,
         gen_build_files_without_build_file_test,
