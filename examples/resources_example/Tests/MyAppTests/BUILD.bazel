@@ -16,6 +16,7 @@ swift_library(
     deps = [
         "@swiftpkg_app_lovin_sdk//:AppLovinSDK",
         "@swiftpkg_c_package_with_resources//:CLibWithResources",
+        "@swiftpkg_objc_resource_dep_fixture//:ObjcLibB",
         "@swiftpkg_package_with_resources//:CoolUI",
         "@swiftpkg_swift_sdk//:IterableSDK",
     ],
