@@ -571,7 +571,7 @@ def _new_target_from_json_maps(
             other_hdr_srch_paths.extend(clang_settings.hdr_srch_paths)
         if cxx_settings != None:
             other_hdr_srch_paths.extend(cxx_settings.hdr_srch_paths)
-        defines = objc_files.target_defines(clang_settings)
+        defines = objc_files.target_defines(clang_settings, cxx_settings)
         clang_src_info = _new_clang_src_info_from_sources(
             repository_ctx = repository_ctx,
             pkg_path = pkg_path,
@@ -1670,7 +1670,11 @@ def _new_clang_src_info_from_sources(
     # GH1290: Can I remove explicit_srcs? I believe that it is obsolete.
 
     # Detect Apple frameworks used by C source files
-    frameworks = _detect_frameworks_from_sources(repository_ctx, all_srcs, defines)
+    frameworks = _detect_frameworks_from_sources(
+        repository_ctx,
+        all_srcs,
+        defines,
+    )
 
     return _new_clang_src_info(
         srcs = srcs,
@@ -1708,7 +1712,11 @@ def _new_clang_src_info(
 
 # MARK: - Objc Source Info
 
-def _new_objc_src_info_from_sources(repository_ctx, pkg_path, sources, defines = {}):
+def _new_objc_src_info_from_sources(
+        repository_ctx,
+        pkg_path,
+        sources,
+        defines = {}):
     srcs = lists.map(sources, lambda s: paths.join(pkg_path, s))
     src_info = objc_files.collect_src_info(
         repository_ctx = repository_ctx,

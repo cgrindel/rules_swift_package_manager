@@ -101,17 +101,44 @@ def _parse_for_import(line):
         return framework
     return None
 
-def _target_defines(clang_settings):
-    """Return the unconditional defines of a target's cSettings as a name-to-value dict.
+def _target_defines(clang_settings, cxx_settings = None):
+    """Return the cSettings defines that no other setting can override.
+
+    Names also defined with a condition, in cxxSettings, or via `-D`/`-U` in
+    `unsafeFlags` are left out: clang may see a different value for them.
 
     Args:
         clang_settings: A `struct` as returned by `pkginfos.new_clang_settings`,
             or `None`.
+        cxx_settings: A `struct` as returned by `pkginfos.new_clang_settings`
+            representing cxxSettings, or `None`.
 
     Returns:
         A `dict` mapping each define name to its value as a `string` (`"1"` when
         no value is specified).
     """
+
+    # Collect names that other settings can override at build time.
+    overriding = {}
+    for settings in [clang_settings, cxx_settings]:
+        if settings == None:
+            continue
+        for bs in settings.unsafe_flags:
+            for flag in bs.values:
+                if flag.startswith("-D") or flag.startswith("-U"):
+                    name = flag[2:].partition("=")[0]
+                    if name:
+                        overriding[name] = True
+    if cxx_settings != None:
+        for bs in cxx_settings.defines:
+            for value in bs.values:
+                overriding[value.partition("=")[0]] = True
+    if clang_settings != None:
+        for bs in clang_settings.defines:
+            if bs.condition != None:
+                for value in bs.values:
+                    overriding[value.partition("=")[0]] = True
+
     defines = {}
     if clang_settings == None:
         return defines
@@ -120,22 +147,27 @@ def _target_defines(clang_settings):
             continue
         for value in bs.values:
             name, sep, define_value = value.partition("=")
+            if name in overriding:
+                continue
             defines[name] = define_value if sep else "1"
     return defines
 
 def _directive(line):
-    """Return (directive_name, rest) for a preprocessor directive line, else (None, None)."""
+    """Return `(name, rest)` for a directive line, else `(None, None)`."""
     line = line.strip()
     if not line.startswith("#"):
         return None, None
     line = line[1:].strip()
     for name in ["ifndef", "ifdef", "if", "elif", "else", "endif"]:
-        if line == name or line.startswith(name + " ") or line.startswith(name + "\t") or line.startswith(name + "("):
+        if (line == name or
+            line.startswith(name + " ") or
+            line.startswith(name + "\t") or
+            line.startswith(name + "(")):
             return name, line[len(name):].strip()
     return None, None
 
 def _operand(token, defines):
-    """Evaluate a single preprocessor token to an integer using `defines`, or return None."""
+    """Evaluate one preprocessor token to an integer, or `None` if unknown."""
     negate = False
     for _ in range(len(token)):
         if not token.startswith("!"):
@@ -151,7 +183,7 @@ def _operand(token, defines):
     return int(value == 0) if negate else value
 
 def _eval_condition(expr, defines):
-    """Evaluate a condition of numeric defines joined by one of `||`, `&&`, `|`, `&`.
+    """Evaluate defines joined by one of `||`, `&&`, `|`, `&`.
 
     Args:
         expr: The preprocessor condition expression as a `string`.
@@ -201,7 +233,7 @@ def _eval_condition(expr, defines):
     return None if None in values else False
 
 def _active_lines(contents, defines):
-    """Filter `contents` to lines outside preprocessor branches disabled by `defines`.
+    """Return the lines of `contents` outside disabled preprocessor branches.
 
     Args:
         contents: The source file content as a `string`.
@@ -232,7 +264,9 @@ def _active_lines(contents, defines):
             if taken == True:
                 value = False
             else:
-                value = True if directive == "else" else _eval_condition(arg, defines)
+                value = True
+                if directive != "else":
+                    value = _eval_condition(arg, defines)
                 if taken == None and value == True:
                     value = None
             if taken == True or value == True:

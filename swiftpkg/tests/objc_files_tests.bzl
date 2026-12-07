@@ -183,7 +183,11 @@ NSLog(@"hello");
 #endif
 """,
             defines = {"PERMISSION_EVENTS": "1"},
-            exp = ["#if PERMISSION_EVENTS", "#import <EventKit/EventKit.h>", "#endif"],
+            exp = [
+                "#if PERMISSION_EVENTS",
+                "#import <EventKit/EventKit.h>",
+                "#endif",
+            ],
         ),
         struct(
             msg = "unknown define keeps branch conservatively",
@@ -193,7 +197,11 @@ NSLog(@"hello");
 #endif
 """,
             defines = {},
-            exp = ["#if PERMISSION_EVENTS", "#import <EventKit/EventKit.h>", "#endif"],
+            exp = [
+                "#if PERMISSION_EVENTS",
+                "#import <EventKit/EventKit.h>",
+                "#endif",
+            ],
         ),
         struct(
             msg = "else branch taken when if is disabled",
@@ -227,7 +235,11 @@ NSLog(@"hello");
 #endif
 """,
             defines = {"PERMISSION_EVENTS": "0"},
-            exp = ["#if !PERMISSION_EVENTS", "#import <Foundation/Foundation.h>", "#endif"],
+            exp = [
+                "#if !PERMISSION_EVENTS",
+                "#import <Foundation/Foundation.h>",
+                "#endif",
+            ],
         ),
         struct(
             msg = "OR of disabled defines stays disabled",
@@ -247,7 +259,11 @@ NSLog(@"hello");
 #endif
 """,
             defines = {"PERMISSION_EVENTS": "0"},
-            exp = ["#if PERMISSION_EVENTS || SOME_HEADER_MACRO", "#import <EventKit/EventKit.h>", "#endif"],
+            exp = [
+                "#if PERMISSION_EVENTS || SOME_HEADER_MACRO",
+                "#import <EventKit/EventKit.h>",
+                "#endif",
+            ],
         ),
         struct(
             msg = "ifdef with unknown name keeps branch conservatively",
@@ -257,7 +273,11 @@ NSLog(@"hello");
 #endif
 """,
             defines = {},
-            exp = ["#ifdef PERMISSION_EVENTS", "#import <EventKit/EventKit.h>", "#endif"],
+            exp = [
+                "#ifdef PERMISSION_EVENTS",
+                "#import <EventKit/EventKit.h>",
+                "#endif",
+            ],
         ),
         struct(
             msg = "ifdef with defined name keeps branch",
@@ -267,7 +287,11 @@ NSLog(@"hello");
 #endif
 """,
             defines = {"PERMISSION_EVENTS": "1"},
-            exp = ["#ifdef PERMISSION_EVENTS", "#import <EventKit/EventKit.h>", "#endif"],
+            exp = [
+                "#ifdef PERMISSION_EVENTS",
+                "#import <EventKit/EventKit.h>",
+                "#endif",
+            ],
         ),
         struct(
             msg = "ifndef disabled when name is defined",
@@ -295,6 +319,12 @@ def _target_defines_test(ctx):
     def _bs(values, condition = None):
         return struct(kind = "define", values = values, condition = condition)
 
+    def _ufs(values):
+        return struct(kind = "unsafe_flags", values = values, condition = None)
+
+    def _cs(defines = [], unsafe_flags = []):
+        return struct(defines = defines, unsafe_flags = unsafe_flags)
+
     def _cond():
         return struct(platforms = ["ios"], configuration = None, traits = [])
 
@@ -306,30 +336,85 @@ def _target_defines_test(ctx):
         ),
         struct(
             msg = "unconditional define without value",
-            clang_settings = struct(defines = [_bs(["PERMISSION_EVENTS"])]),
+            clang_settings = _cs(defines = [_bs(["PERMISSION_EVENTS"])]),
             exp = {"PERMISSION_EVENTS": "1"},
         ),
         struct(
             msg = "unconditional define with value",
-            clang_settings = struct(defines = [_bs(["PERMISSION_EVENTS=0"])]),
+            clang_settings = _cs(defines = [_bs(["PERMISSION_EVENTS=0"])]),
             exp = {"PERMISSION_EVENTS": "0"},
         ),
         struct(
             msg = "conditional define is excluded",
-            clang_settings = struct(defines = [_bs(["PERMISSION_EVENTS=0"], condition = _cond())]),
+            clang_settings = _cs(defines = [
+                _bs(["PERMISSION_EVENTS=0"], condition = _cond()),
+            ]),
             exp = {},
         ),
         struct(
             msg = "mixed: unconditional kept, conditional dropped",
-            clang_settings = struct(defines = [
+            clang_settings = _cs(defines = [
                 _bs(["ALWAYS=1"]),
                 _bs(["COND=0"], condition = _cond()),
             ]),
             exp = {"ALWAYS": "1"},
         ),
+        struct(
+            msg = "name also defined conditionally is excluded",
+            clang_settings = _cs(defines = [
+                _bs(["FOO=0"]),
+                _bs(["FOO=1"], condition = _cond()),
+            ]),
+            exp = {},
+        ),
+        struct(
+            msg = "cxxSettings define overrides cSettings: excluded",
+            clang_settings = _cs(defines = [_bs(["FOO=0"])]),
+            cxx_settings = _cs(defines = [_bs(["FOO=1"])]),
+            exp = {},
+        ),
+        struct(
+            msg = "cxxSettings define does not remove unrelated cSettings name",
+            clang_settings = _cs(defines = [_bs(["FOO=0"]), _bs(["BAR=1"])]),
+            cxx_settings = _cs(defines = [_bs(["FOO=1"])]),
+            exp = {"BAR": "1"},
+        ),
+        struct(
+            msg = "unsafeFlags -D in cSettings excludes the name",
+            clang_settings = _cs(
+                defines = [_bs(["FOO=0"])],
+                unsafe_flags = [_ufs(["-DFOO=1", "-Wall"])],
+            ),
+            exp = {},
+        ),
+        struct(
+            msg = "unsafeFlags -U in cSettings excludes the name",
+            clang_settings = _cs(
+                defines = [_bs(["FOO=0"])],
+                unsafe_flags = [_ufs(["-UFOO"])],
+            ),
+            exp = {},
+        ),
+        struct(
+            msg = "unsafeFlags -D in cxxSettings excludes the cSettings name",
+            clang_settings = _cs(defines = [_bs(["FOO=0"])]),
+            cxx_settings = _cs(unsafe_flags = [_ufs(["-DFOO=2"])]),
+            exp = {},
+        ),
+        struct(
+            msg = "unsafeFlags -D does not remove unrelated name",
+            clang_settings = _cs(
+                defines = [_bs(["FOO=0"]), _bs(["BAR=1"])],
+                unsafe_flags = [_ufs(["-DFOO=1"])],
+            ),
+            exp = {"BAR": "1"},
+        ),
     ]
     for t in tests:
-        actual = objc_files.target_defines(t.clang_settings)
+        actual = objc_files.target_defines(
+            t.clang_settings,
+            getattr(t, "cxx_settings", None),
+        )
         asserts.equals(env, t.exp, actual, t.msg)
 
     return unittest.end(env)
