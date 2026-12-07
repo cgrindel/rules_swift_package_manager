@@ -77,6 +77,7 @@ use_repo(
     "swiftpkg_c_package_with_resources",
     "swiftpkg_googlesignin_ios",
     "swiftpkg_implicit_resource_localization",
+    "swiftpkg_objc_resource_dep_fixture",
     "swiftpkg_package_with_resources",
     "swiftpkg_package_with_resources_swift_6",
     "swiftpkg_recaptcha_enterprise_mobile_sdk",

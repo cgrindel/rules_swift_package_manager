@@ -4,6 +4,8 @@ import CoolUI
 import CoreData
 import ImplicitXcprivacy
 @testable import IterableSDK
+import ObjcLibA
+import ObjcLibB
 import SwiftUI
 import XCTest
 
@@ -40,6 +42,15 @@ class MyAppTests: XCTestCase {
     func test_AppLovinSDKResources() throws {
         let url = ALResourceManager.resourceBundleURL
         XCTAssertNotNil(url)
+    }
+
+    // ObjcLibB depends on ObjcLibA; each must import its own accessor header.
+    func test_objcResourceBundleAccessor_privatePerTarget() {
+        let bundleA = ObjcLibABundle()
+        let bundleB = ObjcLibBBundle()
+        XCTAssertNotNil(bundleA)
+        XCTAssertNotNil(bundleB)
+        XCTAssertNotEqual(bundleA, bundleB)
     }
 
     func test_IterableDataModel() throws {
