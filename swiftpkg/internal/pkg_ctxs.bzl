@@ -38,6 +38,8 @@ def _read(
         registries_directory = registries_directory,
         replace_scm_with_registry = replace_scm_with_registry,
     )
+    package_repos_label = getattr(repository_ctx.attr, "package_repos", None)
+    package_repos = json.decode(repository_ctx.read(package_repos_label)) if package_repos_label else {}
     pkg_ctx = _new(
         pkg_info = pkg_info,
         repo_name = repository_utils.package_name(repository_ctx),
@@ -51,7 +53,10 @@ def _read(
         dep_minimum_os_versions = _read_dep_minimum_os_versions(
             repository_ctx,
             pkg_info,
+            package_repos.get("repo_names", []),
         ),
+        sdk_minimum_os = package_repos.get("sdk_minimum_os", {}),
+        enforce_sdk_minimum_os = package_repos.get("enforce_sdk_minimum_os", False),
     )
     repository_ctx.file(
         _MINIMUM_OS_VERSIONS_FILE,
@@ -73,7 +78,9 @@ def _new(
         dep_minimum_os_versions = {},
         system_sdk_deps = False,
         binary_target_deps = False,
-        header_symlinks = []):
+        header_symlinks = [],
+        sdk_minimum_os = {},
+        enforce_sdk_minimum_os = False):
     manual_target_deps.validate(pkg_info, target_deps)
 
     # A package's sources may import an aliased module under its original
@@ -108,6 +115,8 @@ def _new(
         minimum_os_versions = minimum_os_versions.for_targets(
             pkg_info,
             dep_minimum_os_versions,
+            sdk_minimum_os = sdk_minimum_os,
+            enforce_sdk_minimum_os = enforce_sdk_minimum_os,
         ),
     )
 
@@ -146,7 +155,7 @@ def _referenced_dependency_identities(pkg_info):
                 identities[dep.identity] = None
     return sorted(identities.keys())
 
-def _read_dep_minimum_os_versions(repository_ctx, pkg_info):
+def _read_dep_minimum_os_versions(repository_ctx, pkg_info, declared_repo_names):
     """Reads the effective minimum OS versions of this package's dependencies.
 
     Dependency repositories are declared by the same module extension as this
@@ -160,17 +169,14 @@ def _read_dep_minimum_os_versions(repository_ctx, pkg_info):
     Args:
         repository_ctx: A `repository_ctx`.
         pkg_info: A `struct` as returned by `pkginfos.new`.
+        declared_repo_names: Swift package repository names declared by the extension.
 
     Returns:
         A `dict` mapping dependency identities to the `dict` each dependency
         exported (see `minimum_os_versions.new_exported`).
     """
-    package_repos_label = getattr(repository_ctx.attr, "package_repos", None)
-    if package_repos_label == None:
+    if not declared_repo_names:
         return {}
-    declared_repo_names = json.decode(
-        repository_ctx.read(package_repos_label),
-    ).get("repo_names", [])
 
     package_name = repository_utils.package_name(repository_ctx)
     canonical_name = repository_ctx.name
