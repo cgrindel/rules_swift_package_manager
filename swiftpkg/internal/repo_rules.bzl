@@ -280,14 +280,14 @@ Failed to mark repository files as read-only. directory: {directory}
 def _artifact_infos_from_path(repository_ctx, path):
     if path.endswith(".xcframework"):
         xcframework_dirs = [path]
-    elif path.endswith(".zip"):
-        # Local binary ZIP: extract, then find .xcframework inside.
-        base = paths.basename(path)[:-4]
-        extract_dir = "_rspm_local_bin_" + base
+    elif (path.endswith(".zip") and
+          not repository_files.is_directory(repository_ctx, path)):
+        # Downloaded artifacts are already extracted into a `*.zip` directory.
+        extract_dir = "_rspm_local_bin_" + paths.basename(path)[:-4]
         repository_ctx.extract(archive = path, output = extract_dir)
         xcframework_dirs = repository_files.list_directories_under(
             repository_ctx,
-            str(repository_ctx.path(extract_dir)),
+            extract_dir,
             by_name = "*.xcframework",
         )
     else:

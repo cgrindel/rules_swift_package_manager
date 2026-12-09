@@ -36,7 +36,7 @@ def _new_stub_repository_ctx(
         is_directory_results = {},
         path_exists_results = {},
         binary_contents = {},
-        sandbox_root = "/sandbox"):
+        extract_calls = None):
     def read(path):
         return file_contents.get(path, "")
 
@@ -89,19 +89,15 @@ def _new_stub_repository_ctx(
             exec_result = _new_exec_result()
         return exec_result
 
-    # buildifier: disable=unused-variable
     def extract(archive, output = ""):
-        pass
-
-    def path(rel):
-        return sandbox_root + "/" + rel
+        if extract_calls != None:
+            extract_calls.append(struct(archive = archive, output = output))
 
     return struct(
         name = "bzlmodmangled~" + repo_name,
         read = read,
         execute = execute,
         extract = extract,
-        path = path,
         attr = struct(
             bazel_package_name = repo_name,
         ),

@@ -311,95 +311,79 @@ _DYLIB_BINARY = testutils.new_mach_o_binary(
     ["06", "00", "00", "00"],
 )
 
-def _artifact_infos_from_path_zip_extract_test(ctx):
-    """zip path triggers extract with output dir named after the zip basename"""
+def _new_xcframework_stub(root, zip_path, is_dir, extract_calls):
+    xcf = root + "/MyBin.xcframework"
+    fw = xcf + "/ios-arm64/MyBin.framework"
+    return testutils.new_stub_repository_ctx(
+        repo_name = "mybin",
+        find_results = {root: [xcf], xcf: [fw], fw: [fw + "/MyBin"]},
+        is_directory_results = {zip_path: is_dir},
+        path_exists_results = {xcf + "/Info.plist": True},
+        binary_contents = {fw + "/MyBin": _DYLIB_BINARY},
+        extract_calls = extract_calls,
+    )
+
+def _artifact_infos_from_path_local_zip_test(ctx):
+    """a local .zip file is extracted and searched for an XCFramework"""
     env = unittest.begin(ctx)
 
     extract_calls = []
-
-    def _extract(archive, output = ""):
-        extract_calls.append(struct(archive = archive, output = output))
-
-    def _path(rel):
-        return "/sandbox/" + rel
-
-    # buildifier: disable=unused-variable
-    def _execute(args, environment = {}, quiet = True):
-        return struct(return_code = 0, stdout = "", stderr = "")
-
-    repository_ctx = struct(
-        name = "bzlmodmangled~mybin",
-        extract = _extract,
-        path = _path,
-        execute = _execute,
-        attr = struct(bazel_package_name = "mybin"),
-        os = struct(name = "linux"),
+    repository_ctx = _new_xcframework_stub(
+        root = "_rspm_local_bin_MyBin",
+        zip_path = "MyBin.zip",
+        is_dir = False,
+        extract_calls = extract_calls,
     )
+    result = repo_rules.artifact_infos_from_path(repository_ctx, "MyBin.zip")
 
-    result = repo_rules.artifact_infos_from_path(
-        repository_ctx,
-        "/abs/sandbox/MyBin.zip",
-    )
-
-    exp_call = struct(
-        archive = "/abs/sandbox/MyBin.zip",
-        output = "_rspm_local_bin_MyBin",
-    )
+    exp_calls = [
+        struct(archive = "MyBin.zip", output = "_rspm_local_bin_MyBin"),
+    ]
+    asserts.equals(env, exp_calls, extract_calls)
     asserts.equals(
         env,
-        [exp_call],
-        extract_calls,
-        "extract called with zip and named output dir",
+        ["_rspm_local_bin_MyBin/MyBin.xcframework"],
+        [info.path for info in result],
     )
-    asserts.equals(env, [], result, "empty dir yields no xcframework infos")
 
     return unittest.end(env)
 
-artifact_infos_from_path_zip_extract_test = unittest.make(
-    _artifact_infos_from_path_zip_extract_test,
+artifact_infos_from_path_local_zip_test = unittest.make(
+    _artifact_infos_from_path_local_zip_test,
 )
 
-def _artifact_infos_from_path_zip_found_test(ctx):
-    """zip path yields xcframework info from extracted contents"""
+def _artifact_infos_from_path_downloaded_zip_test(ctx):
+    """a downloaded artifact directory named *.zip is not extracted again"""
     env = unittest.begin(ctx)
 
-    _sandbox = "/sandbox"
-    _extract_dir = "_rspm_local_bin_MyBin"
-    _xcf = _sandbox + "/" + _extract_dir + "/MyBin.xcframework"
-    _fw = _xcf + "/ios-arm64/MyBin.framework"
-    _bin = _fw + "/MyBin"
-
-    repository_ctx = testutils.new_stub_repository_ctx(
-        repo_name = "mybin",
-        sandbox_root = _sandbox,
-        find_results = {
-            _sandbox + "/" + _extract_dir: [_xcf],
-            _xcf: [_fw],
-            _fw: [_bin],
-        },
-        path_exists_results = {_xcf + "/Info.plist": True},
-        binary_contents = {_bin: _DYLIB_BINARY},
+    extract_calls = []
+    zip_dir = "artifacts/MyBin.zip"
+    repository_ctx = _new_xcframework_stub(
+        root = zip_dir,
+        zip_path = zip_dir,
+        is_dir = True,
+        extract_calls = extract_calls,
     )
+    result = repo_rules.artifact_infos_from_path(repository_ctx, zip_dir)
 
-    result = repo_rules.artifact_infos_from_path(
-        repository_ctx,
-        "/abs/path/MyBin.zip",
+    asserts.equals(env, [], extract_calls)
+    asserts.equals(
+        env,
+        [zip_dir + "/MyBin.xcframework"],
+        [info.path for info in result],
     )
-
-    asserts.equals(env, 1, len(result), "one xcframework info returned")
-    asserts.equals(env, _xcf, result[0].path, "xcframework path matches")
 
     return unittest.end(env)
 
-artifact_infos_from_path_zip_found_test = unittest.make(
-    _artifact_infos_from_path_zip_found_test,
+artifact_infos_from_path_downloaded_zip_test = unittest.make(
+    _artifact_infos_from_path_downloaded_zip_test,
 )
 
 def repo_rules_test_suite():
     return unittest.suite(
         "repo_rules_tests",
-        artifact_infos_from_path_zip_extract_test,
-        artifact_infos_from_path_zip_found_test,
+        artifact_infos_from_path_downloaded_zip_test,
+        artifact_infos_from_path_local_zip_test,
         download_artifacts_test,
         gen_build_files_with_build_file_test,
         gen_build_files_without_build_file_test,
