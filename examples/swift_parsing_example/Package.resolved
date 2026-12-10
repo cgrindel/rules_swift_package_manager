@@ -24,8 +24,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/pointfreeco/swift-parsing",
       "state" : {
-        "revision" : "b02f20e48540322de1bd63002c56f7ae81c6a0d2",
-        "version" : "0.15.3"
+        "revision" : "205244089b86fbdd7cecde88d44e59cd9d619d46",
+        "version" : "0.15.4"
       }
     },
     {
