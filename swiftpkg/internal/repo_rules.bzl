@@ -136,7 +136,7 @@ def _get_exec_env(repository_ctx):
     env_inherit = repository_ctx.attr.env_inherit
     for key in env_inherit:
         env[key] = repository_ctx.getenv(key)
-    dev_dir = repository_ctx.os.environ.get(_DEVELOPER_DIR_ENV)
+    dev_dir = repository_ctx.getenv(_DEVELOPER_DIR_ENV)
     if dev_dir:
         env[_DEVELOPER_DIR_ENV] = dev_dir
     return env
