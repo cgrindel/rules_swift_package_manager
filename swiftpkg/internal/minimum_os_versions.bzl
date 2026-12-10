@@ -24,13 +24,38 @@ def _version_tuple(value):
 def _is_higher(version, other):
     return _version_tuple(version) > _version_tuple(other)
 
-def _by_platform(pkg_info, dep_versions = []):
+def _validate_defaults(defaults):
+    """Returns an error `string` for invalid undeclared-platform defaults.
+
+    Args:
+        defaults: A `dict` mapping platform names to version `string` values
+            used for platforms a package doesn't declare.
+
+    Returns:
+        An error `string`, or `None` when the defaults are valid.
+    """
+    for platform_name, version in defaults.items():
+        config = _MINIMUM_OS_CONFIG_BY_PLATFORM.get(platform_name)
+        if config == None:
+            return "Unknown platform '{}' in the minimum OS defaults; expected one of: {}.".format(
+                platform_name,
+                ", ".join(sorted(_MINIMUM_OS_CONFIG_BY_PLATFORM.keys())),
+            )
+        if _is_higher(config.fallback, version):
+            return "The {} minimum OS default {} is below SwiftPM's oldest supported version, {}.".format(
+                platform_name,
+                version,
+                config.fallback,
+            )
+    return None
+
+def _by_platform(pkg_info, dep_versions = [], defaults = {}):
     """Derives the effective minimum OS version for each supported platform.
 
     SwiftPM compiles a module against the highest deployment target found
     among the declaring package and the packages it depends on. Mirror that by
-    starting from the higher of the declared version and the fallback (the
-    oldest supported version) and raising each platform to the highest version
+    starting from the declared version (never below the fallback, the oldest
+    supported version) and raising each platform to the highest version
     required by any dependency. A version is never lowered.
 
     Args:
@@ -38,20 +63,24 @@ def _by_platform(pkg_info, dep_versions = []):
         dep_versions: A `list` of `dict` values as returned by this function,
             one per package dependency, holding the effective versions of
             that dependency.
+        defaults: A `dict` mapping platform names to the version used when
+            the package doesn't declare that platform, in place of the
+            fallback (see `swift_deps.configure_default_minimum_os`).
 
     Returns:
         A `dict` mapping supported platform names to version `string` values.
     """
     versions = {
-        platform_name: config.fallback
+        platform_name: defaults.get(platform_name) or config.fallback
         for platform_name, config in _MINIMUM_OS_CONFIG_BY_PLATFORM.items()
     }
 
     for platform in pkg_info.platforms:
-        if platform.name in _MINIMUM_OS_CONFIG_BY_PLATFORM:
-            # Like Xcode, never go below the oldest supported version.
-            if _is_higher(platform.version, versions[platform.name]):
-                versions[platform.name] = platform.version
+        config = _MINIMUM_OS_CONFIG_BY_PLATFORM.get(platform.name)
+        if config != None:
+            # Like Xcode, never go below the oldest supported version. A
+            # declared version replaces the default, even a higher one.
+            versions[platform.name] = platform.version if _is_higher(platform.version, config.fallback) else config.fallback
 
     for dep in dep_versions:
         for platform_name, version in dep.items():
@@ -123,7 +152,7 @@ def _restrict(versions, platforms):
         if name in platforms
     }
 
-def _for_targets(pkg_info, dep_versions_by_identity = {}):
+def _for_targets(pkg_info, dep_versions_by_identity = {}, defaults = {}):
     """Derives effective minimum OS versions for each non-test target.
 
     Mirrors SwiftPM, which raises a module's deployment target to the
@@ -135,12 +164,14 @@ def _for_targets(pkg_info, dep_versions_by_identity = {}):
         dep_versions_by_identity: A `dict` mapping dependency package
             identities to the `dict` those packages exported (see
             `minimum_os_versions.new_exported`).
+        defaults: A `dict` of versions for platforms the package doesn't
+            declare, as for `minimum_os_versions.by_platform`.
 
     Returns:
         A `struct` with `targets` (target name to versions), `products`
         (product name to versions) and `package` (the package-wide maximum).
     """
-    declared = _by_platform(pkg_info)
+    declared = _by_platform(pkg_info, defaults = defaults)
     targets = [t for t in pkg_info.targets if t.type != target_types.test]
     products_by_name = {p.name: p for p in pkg_info.products}
     target_names = [t.name for t in targets]
@@ -195,7 +226,7 @@ def _for_targets(pkg_info, dep_versions_by_identity = {}):
             dep_versions = []
             for target_dep in target.dependencies:
                 dep_versions.extend(_dep_versions_list(target_dep))
-            versions = _by_platform(pkg_info, dep_versions)
+            versions = _by_platform(pkg_info, dep_versions, defaults = defaults)
             if versions != versions_by_target[target.name]:
                 versions_by_target[target.name] = versions
                 changed = True
@@ -205,10 +236,10 @@ def _for_targets(pkg_info, dep_versions_by_identity = {}):
     return struct(
         targets = versions_by_target,
         products = {
-            name: _by_platform(pkg_info, _product_targets_versions(product))
+            name: _by_platform(pkg_info, _product_targets_versions(product), defaults = defaults)
             for name, product in products_by_name.items()
         },
-        package = _by_platform(pkg_info, versions_by_target.values()),
+        package = _by_platform(pkg_info, versions_by_target.values(), defaults = defaults),
     )
 
 def _new_exported(effective):
@@ -246,4 +277,5 @@ minimum_os_versions = struct(
     is_higher = _is_higher,
     new_exported = _new_exported,
     transition_attrs = _transition_attrs,
+    validate_defaults = _validate_defaults,
 )

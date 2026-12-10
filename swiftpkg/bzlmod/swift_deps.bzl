@@ -6,6 +6,7 @@ load("//swiftpkg/internal:bazel_repo_names.bzl", "bazel_repo_names")
 load("//swiftpkg/internal:bazel_target_mods.bzl", "bazel_target_mods")
 load("//swiftpkg/internal:header_symlinks.bzl", "header_symlinks")
 load("//swiftpkg/internal:local_swift_package.bzl", "local_swift_package")
+load("//swiftpkg/internal:minimum_os_versions.bzl", "minimum_os_versions")
 load("//swiftpkg/internal:pkginfo_dependencies.bzl", "pkginfo_dependencies")
 load("//swiftpkg/internal:pkginfos.bzl", "pkginfos")
 load("//swiftpkg/internal:registry_swift_package.bzl", "registry_swift_package")
@@ -310,7 +311,8 @@ def _declare_pkgs_from_package(
         target_mods_by_repo,
         matched_target_mod_repos,
         available_target_mod_repos,
-        inference_config):
+        inference_config,
+        minimum_os_defaults = {}):
     """Declare Swift packages from `Package.swift` and `Package.resolved`.
 
     Args:
@@ -325,6 +327,8 @@ def _declare_pkgs_from_package(
         available_target_mod_repos: A mutable `dict` recording every generated
             repository name that was found.
         inference_config: Root-owned dependency inference configuration.
+        minimum_os_defaults: A `dict` of minimum OS versions for platforms a
+            package doesn't declare (see `configure_default_minimum_os`).
     """
 
     # Read Package.resolved.
@@ -571,6 +575,7 @@ the Swift package to make it available.\
                 dep.name,
                 bazel_repo_names.from_identity(dep.identity),
             ),
+            minimum_os_defaults = minimum_os_defaults,
         )
 
     # Add all transitive dependencies to direct_dep_repo_names if `publicly_expose_all_targets` flag is set.
@@ -649,6 +654,7 @@ def _declare_pkg_from_dependency(
         target_mods,
         package_repos,
         inference_settings,
+        minimum_os_defaults = {},
         # Test seam: tests pass fake rules to capture the generated repos.
         # Production callers should use the default.
         package_rules = struct(
@@ -727,6 +733,7 @@ def _declare_pkg_from_dependency(
             dep_module_aliases = dep_module_aliases,
             bazel_target_mods = target_mods,
             package_repos = package_repos,
+            minimum_os_defaults = minimum_os_defaults,
             **inference_settings
         )
 
@@ -762,6 +769,7 @@ in the lock file and will not be portable across machines.\
             dep_module_aliases = dep_module_aliases,
             bazel_target_mods = target_mods,
             package_repos = package_repos,
+            minimum_os_defaults = minimum_os_defaults,
             **inference_settings
         )
 
@@ -806,6 +814,7 @@ in the lock file and will not be portable across machines.\
             dep_module_aliases = dep_module_aliases,
             bazel_target_mods = target_mods,
             package_repos = package_repos,
+            minimum_os_defaults = minimum_os_defaults,
             **inference_settings
         )
 
@@ -825,6 +834,33 @@ def _declare_swift_package_repo(name, from_package, config_swift_package):
         netrc = from_package.netrc,
         registries = from_package.registries,
         **config_swift_package_kwargs
+    )
+
+_MINIMUM_OS_PLATFORMS = ["ios", "macos", "tvos", "visionos", "watchos"]
+
+def _minimum_os_defaults(modules):
+    versions = None
+    for mod in modules:
+        tags = mod.tags.configure_default_minimum_os
+        if tags and not mod.is_root:
+            return struct(error = """\
+Only the root module may declare configure_default_minimum_os \
+(found in '{}').\
+""".format(mod.name))
+        for tag in tags:
+            if versions != None:
+                return struct(error = """\
+Expected at most one configure_default_minimum_os tag in the root module.\
+""")
+            versions = {
+                platform: getattr(tag, platform)
+                for platform in _MINIMUM_OS_PLATFORMS
+                if getattr(tag, platform)
+            }
+    versions = versions or {}
+    return struct(
+        error = minimum_os_versions.validate_defaults(versions),
+        versions = versions,
     )
 
 # Keep inference ownership separate from legacy configure_package settings:
@@ -960,6 +996,9 @@ def _swift_deps_impl(
     inference_config = _inference_configuration(module_ctx.modules)
     if inference_config.error:
         fail(inference_config.error)
+    minimum_os_defaults = _minimum_os_defaults(module_ctx.modules)
+    if minimum_os_defaults.error:
+        fail(minimum_os_defaults.error)
     config_pkgs = {}
     for mod in module_ctx.modules:
         for config_pkg in mod.tags.configure_package:
@@ -989,6 +1028,7 @@ Expected only one `configure_swift_package` tag, but found multiple.\
                 matched_target_mod_repos,
                 available_target_mod_repos,
                 inference_config,
+                minimum_os_defaults.versions,
             )
 
             # Only the root module's packages are its direct deps. Packages
@@ -1119,6 +1159,34 @@ Opt in to {} inference. Reserved configuration: inference is not implemented yet
     doc = """\
 Root-only defaults for independent dependency inference settings. Does not \
 enable compiler features or generate inferred dependencies yet.\
+""",
+)
+
+_configure_default_minimum_os_tag = tag_class(
+    attrs = {
+        platform: attr.string(
+            doc = """\
+The {} minimum OS version for packages that don't declare the platform, \
+instead of SwiftPM's oldest supported version. Defaults to SwiftPM's.\
+""".format(name),
+        )
+        for platform, name in [
+            ("ios", "iOS"),
+            ("macos", "macOS"),
+            ("tvos", "tvOS"),
+            ("visionos", "visionOS"),
+            ("watchos", "watchOS"),
+        ]
+    },
+    doc = """\
+Root-only minimum OS versions for Swift packages that don't declare a \
+platform in their manifest. SwiftPM builds such a package at its oldest \
+supported version (e.g. macOS 10.13), which can be far below your app's \
+deployment target. Objects built for different deployment targets can define \
+the same weak symbol differently, and the linker can mix the copies \
+(https://github.com/swiftlang/swift/issues/95296). Setting these to your \
+app's minimum OS builds those packages at it instead; packages that depend on \
+them are raised to match, as SwiftPM does. Declared versions are unchanged.\
 """,
 )
 
@@ -1426,6 +1494,7 @@ swift_deps = module_extension(
         "bazel_target_set_string": _bazel_target_set_string_tag,
         "bazel_target_set_string_dict": _bazel_target_set_string_dict_tag,
         "bazel_target_set_string_list": _bazel_target_set_string_list_tag,
+        "configure_default_minimum_os": _configure_default_minimum_os_tag,
         "configure_explicit_modules": _configure_explicit_modules_tag,
         "configure_package": _configure_package_tag,
         "configure_swift_package": _configure_swift_package_tag,
@@ -1437,6 +1506,7 @@ swift_deps_test_utils = struct(
     extension_metadata = _extension_metadata,
     declare_pkg_from_dependency = _declare_pkg_from_dependency,
     inference_configuration = _inference_configuration,
+    minimum_os_defaults = _minimum_os_defaults,
     inference_settings = _inference_settings,
     record_inference_packages = _record_inference_packages,
     unknown_inference_packages_error = _unknown_inference_packages_error,

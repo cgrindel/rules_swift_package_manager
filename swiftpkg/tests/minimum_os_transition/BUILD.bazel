@@ -116,6 +116,61 @@ spm_minimum_os_target(
     deps = [":importer_actual"],
 )
 
+# Two packages with different declared macOS minimums (15 after raising to
+# their dependency, and 16) import a package that declares no macOS, which
+# `swift_deps.configure_default_minimum_os(macos = "15.0")` puts at 15.
+# Manual: they need a macOS 16 build, set by the analysis test.
+minimum_os_probe(
+    name = "shared_actual",
+    tags = ["manual"],
+)
+
+spm_minimum_os_target(
+    name = "shared_wrapped",
+    apple_platform = True,
+    ios_minimum_os = "12.0",
+    macos_minimum_os = "15.0",
+    tags = ["manual"],
+    tvos_minimum_os = "12.0",
+    visionos_minimum_os = "1.0",
+    watchos_minimum_os = "4.0",
+    deps = [":shared_actual"],
+)
+
+[
+    [
+        minimum_os_probe(
+            name = "{}_importer_actual".format(level),
+            tags = ["manual"],
+            deps = [":shared_wrapped"],
+        ),
+        spm_minimum_os_target(
+            name = "{}_importer_wrapped".format(level),
+            apple_platform = True,
+            ios_minimum_os = "12.0",
+            macos_minimum_os = macos,
+            tags = ["manual"],
+            tvos_minimum_os = "12.0",
+            visionos_minimum_os = "1.0",
+            watchos_minimum_os = "4.0",
+            deps = [":{}_importer_actual".format(level)],
+        ),
+    ]
+    for level, macos in [
+        ("low", "15.0"),
+        ("high", "16.0"),
+    ]
+]
+
+minimum_os_probe(
+    name = "two_importers",
+    tags = ["manual"],
+    deps = [
+        ":high_importer_wrapped",
+        ":low_importer_wrapped",
+    ],
+)
+
 # The same importer/imported shape without pinning `apple_platform`, so the
 # macro's select decides. The importer's iOS 13 floor is below the imported
 # package's iOS 15, which fails on Apple; off Apple the floors are ignored.

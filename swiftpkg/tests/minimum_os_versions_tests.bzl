@@ -431,6 +431,87 @@ def _for_targets_respects_dependency_platform_conditions_test(ctx):
 
 for_targets_respects_dependency_platform_conditions_test = unittest.make(_for_targets_respects_dependency_platform_conditions_test)
 
+_SHARED = pkginfos.new_dependency(identity = "swift-shared", name = "swift-shared")
+
+def _by_platform_uses_default_for_undeclared_platforms_test(ctx):
+    env = unittest.begin(ctx)
+
+    # Only iOS is declared: macOS uses the configured default, platforms
+    # without one keep SwiftPM's fallback, and the declared iOS is unchanged
+    # even though its default is higher.
+    actual = minimum_os_versions.by_platform(
+        _pkg_info(platforms = [_ios("13.0")]),
+        defaults = {"ios": "17.0", "macos": "15.0"},
+    )
+
+    asserts.equals(env, "13.0", actual["ios"])
+    asserts.equals(env, "15.0", actual["macos"])
+    asserts.equals(env, "12.0", actual["tvos"])
+
+    return unittest.end(env)
+
+by_platform_uses_default_for_undeclared_platforms_test = unittest.make(_by_platform_uses_default_for_undeclared_platforms_test)
+
+def _for_targets_shares_one_default_across_importers_test(ctx):
+    env = unittest.begin(ctx)
+
+    # Two packages with different declared macOS minimums import the same
+    # package, which declares none. That package gets one version from the
+    # default whoever imports it, so it's built in one configuration, and its
+    # importers are raised to it as SwiftPM does.
+    defaults = {"macos": "15.0"}
+    shared = minimum_os_versions.new_exported(minimum_os_versions.for_targets(
+        struct(
+            name = "swift-shared",
+            dependencies = [],
+            platforms = [],
+            products = [struct(name = "Shared", targets = ["Shared"])],
+            targets = [_target("Shared")],
+        ),
+        defaults = defaults,
+    ))
+    asserts.equals(env, "15.0", shared["products"]["Shared"]["macos"])
+
+    def _importer(name, macos):
+        return minimum_os_versions.for_targets(
+            struct(
+                name = name,
+                dependencies = [_SHARED],
+                platforms = [_macos(macos)],
+                products = [struct(name = name, targets = [name])],
+                targets = [_target(name, [_product_dep("Shared", "swift-shared")])],
+            ),
+            {"swift-shared": shared},
+            defaults = defaults,
+        )
+
+    asserts.equals(env, "15.0", _importer("Low", "12.0").targets["Low"]["macos"])
+    asserts.equals(env, "16.0", _importer("High", "16.0").targets["High"]["macos"])
+
+    return unittest.end(env)
+
+for_targets_shares_one_default_across_importers_test = unittest.make(_for_targets_shares_one_default_across_importers_test)
+
+def _validate_defaults_test(ctx):
+    env = unittest.begin(ctx)
+
+    asserts.equals(env, None, minimum_os_versions.validate_defaults({}))
+    asserts.equals(env, None, minimum_os_versions.validate_defaults({"ios": "12.0", "macos": "15.0"}))
+    asserts.equals(
+        env,
+        "The macos minimum OS default 10.12 is below SwiftPM's oldest supported version, 10.13.",
+        minimum_os_versions.validate_defaults({"macos": "10.12"}),
+    )
+    asserts.equals(
+        env,
+        "Unknown platform 'linux' in the minimum OS defaults; expected one of: ios, macos, tvos, visionos, watchos.",
+        minimum_os_versions.validate_defaults({"linux": "1.0"}),
+    )
+
+    return unittest.end(env)
+
+validate_defaults_test = unittest.make(_validate_defaults_test)
+
 def minimum_os_versions_test_suite():
     return unittest.suite(
         "minimum_os_versions_tests",
@@ -450,4 +531,7 @@ def minimum_os_versions_test_suite():
         for_targets_raises_only_importing_targets_test,
         for_targets_uses_package_maximum_for_unknown_product_test,
         for_targets_respects_dependency_platform_conditions_test,
+        by_platform_uses_default_for_undeclared_platforms_test,
+        for_targets_shares_one_default_across_importers_test,
+        validate_defaults_test,
     )

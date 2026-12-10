@@ -45,6 +45,14 @@ extension from the aliases declared in the root package manifest.\
 A JSON file that contains a mapping of Swift products and Swift modules.\
 """,
     ),
+    "minimum_os_defaults": attr.string_dict(
+        doc = """\
+The minimum OS version per platform (`ios`, `macos`, `tvos`, `visionos`, \
+`watchos`) for a package that doesn't declare that platform, in place of \
+SwiftPM's oldest supported version. Declared versions are unchanged. Set by \
+the `swift_deps.configure_default_minimum_os` tag.\
+""",
+    ),
     "module_aliases": attr.string_dict(
         doc = """\
 Mapping of Swift module names defined by this package to replacement module \

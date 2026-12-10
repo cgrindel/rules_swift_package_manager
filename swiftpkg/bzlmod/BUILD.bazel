@@ -18,6 +18,7 @@ bzl_library(
         "//swiftpkg/internal:bazel_target_mods",
         "//swiftpkg/internal:header_symlinks",
         "//swiftpkg/internal:local_swift_package",
+        "//swiftpkg/internal:minimum_os_versions",
         "//swiftpkg/internal:pkginfo_dependencies",
         "//swiftpkg/internal:pkginfos",
         "//swiftpkg/internal:registry_swift_package",
