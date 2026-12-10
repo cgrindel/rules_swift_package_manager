@@ -990,6 +990,76 @@ def _minimum_os_defaults_repository_routing_test(ctx):
 
 minimum_os_defaults_repository_routing_test = unittest.make(_minimum_os_defaults_repository_routing_test)
 
+def _sdk_ctx(os_name, sdks = {}, settings = {}):
+    """A fake `repository_ctx` for `read_sdk_minimum_os`.
+
+    Args:
+        os_name: The host OS name.
+        sdks: A `dict` mapping SDK names to their paths; others fail.
+        settings: A `dict` mapping SDK paths to their `SDKSettings.json`
+            content `string`.
+
+    Returns:
+        A `struct` that mimics `repository_ctx`.
+    """
+
+    # buildifier: disable=unused-variable
+    def _execute(args, environment = {}, working_directory = ""):
+        sdk = sdks.get(args[args.index("--sdk") + 1])
+        if sdk == None:
+            return struct(return_code = 1, stdout = "", stderr = "SDK not found")
+        return struct(return_code = 0, stdout = sdk + "\n", stderr = "")
+
+    def _path(path):
+        return struct(get_child = lambda name: struct(
+            exists = path in settings,
+            sdk = path,
+        ))
+
+    return struct(
+        attr = struct(env = {}, env_inherit = []),
+        execute = _execute,
+        getenv = lambda name: None,
+        os = struct(name = os_name),
+        path = _path,
+        read = lambda path: settings[path.sdk],
+        watch = lambda path: None,
+    )
+
+def _sdk_settings(sdk_name, minimum):
+    return json.encode({
+        "SupportedTargets": {sdk_name: {"MinimumDeploymentTarget": minimum}},
+    })
+
+def _read_sdk_minimum_os_test(ctx):
+    env = unittest.begin(ctx)
+
+    # Xcode: each SDK's minimum; an SDK that's missing or unreadable is left
+    # out.
+    actual = swift_deps_test_utils.read_sdk_minimum_os(_sdk_ctx(
+        "mac os x",
+        sdks = {
+            "appletvos": "/sdks/tv",
+            "iphoneos": "/sdks/ios",
+            "macosx": "/sdks/mac",
+            "watchos": "/sdks/watch",
+        },
+        settings = {
+            "/sdks/ios": _sdk_settings("iphoneos", "15.0"),
+            "/sdks/mac": _sdk_settings("macosx", "12.0"),
+            "/sdks/tv": "not json",
+        },
+    ))
+    asserts.equals(env, {"ios": "15.0", "macos": "12.0"}, actual)
+
+    # No Xcode (xcrun fails) or not macOS: nothing, so SwiftPM's fallbacks.
+    asserts.equals(env, {}, swift_deps_test_utils.read_sdk_minimum_os(_sdk_ctx("mac os x")))
+    asserts.equals(env, {}, swift_deps_test_utils.read_sdk_minimum_os(_sdk_ctx("linux")))
+
+    return unittest.end(env)
+
+read_sdk_minimum_os_test = unittest.make(_read_sdk_minimum_os_test)
+
 def swift_deps_test_suite():
     return unittest.suite(
         "swift_deps_tests",
@@ -1000,6 +1070,7 @@ def swift_deps_test_suite():
         inference_repository_routing_test,
         minimum_os_defaults_test,
         minimum_os_defaults_repository_routing_test,
+        read_sdk_minimum_os_test,
         header_symlinks_routing_test,
         configure_package_patches_git_test,
         configure_package_patches_registry_test,

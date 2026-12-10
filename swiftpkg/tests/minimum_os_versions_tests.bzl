@@ -512,6 +512,39 @@ def _validate_defaults_test(ctx):
 
 validate_defaults_test = unittest.make(_validate_defaults_test)
 
+def _effective_defaults_test(ctx):
+    env = unittest.begin(ctx)
+
+    sdk = {"ios": "15.0", "macos": "12.0", "watchos": "3.0"}
+
+    # Override set: it wins over the SDK minimum.
+    asserts.equals(
+        env,
+        {"ios": "15.0", "macos": "15.0"},
+        minimum_os_versions.effective_defaults({"macos": "15.0"}, sdk),
+    )
+
+    # Unset with an SDK detected: the SDK minimum, but never below SwiftPM's
+    # fallback (watchOS 3.0 < 4.0 isn't used).
+    asserts.equals(
+        env,
+        {"ios": "15.0", "macos": "12.0"},
+        minimum_os_versions.effective_defaults({}, sdk),
+    )
+
+    # Unset without Xcode: nothing, so SwiftPM's fallbacks apply.
+    asserts.equals(env, {}, minimum_os_versions.effective_defaults({}, {}))
+    actual = minimum_os_versions.by_platform(
+        _pkg_info(platforms = [_ios("13.0")]),
+        defaults = minimum_os_versions.effective_defaults({}, {}),
+    )
+    asserts.equals(env, "13.0", actual["ios"])
+    asserts.equals(env, "10.13", actual["macos"])
+
+    return unittest.end(env)
+
+effective_defaults_test = unittest.make(_effective_defaults_test)
+
 def minimum_os_versions_test_suite():
     return unittest.suite(
         "minimum_os_versions_tests",
@@ -534,4 +567,5 @@ def minimum_os_versions_test_suite():
         by_platform_uses_default_for_undeclared_platforms_test,
         for_targets_shares_one_default_across_importers_test,
         validate_defaults_test,
+        effective_defaults_test,
     )

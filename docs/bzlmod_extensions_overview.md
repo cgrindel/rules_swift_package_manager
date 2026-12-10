@@ -249,17 +249,19 @@ There is no allowlist of attribute names. An attribute that the generated rule d
 
 ### configure_default_minimum_os
 
-Root-only minimum OS versions for Swift packages that don't declare a platform in their manifest. SwiftPM builds such a package at its oldest supported version (e.g. macOS 10.13), which can be far below your app's deployment target. Objects built for different deployment targets can define the same weak symbol differently, and the linker can mix the copies (https://github.com/swiftlang/swift/issues/95296). Setting these to your app's minimum OS builds those packages at it instead; packages that depend on them are raised to match, as SwiftPM does. Declared versions are unchanged.
+Root-only minimum OS versions for Swift packages that don't declare a platform in their manifest.
+
+By default such a package builds at the selected Xcode SDK's minimum deployment target (read from its `SDKSettings.json`), or at SwiftPM's oldest supported version (e.g. macOS 10.13) on hosts without Xcode or when the SDK can't be read. Either can still be far below your app's deployment target, and objects built for different deployment targets can define the same weak symbol differently, which the linker can mix (https://github.com/swiftlang/swift/issues/95296). Setting a platform here to your app's minimum OS builds those packages at it instead. Packages that depend on them are raised to match, as SwiftPM does. Versions a package declares are unchanged (never below SwiftPM's oldest supported version).
 
 **Attributes**
 
 | Name  | Description | Type | Mandatory | Default |
 | :------------- | :------------- | :------------- | :------------- | :------------- |
-| <a id="swift_deps.configure_default_minimum_os-ios"></a>ios |  The iOS minimum OS version for packages that don't declare the platform, instead of SwiftPM's oldest supported version. Defaults to SwiftPM's.   | String | optional |  `""`  |
-| <a id="swift_deps.configure_default_minimum_os-macos"></a>macos |  The macOS minimum OS version for packages that don't declare the platform, instead of SwiftPM's oldest supported version. Defaults to SwiftPM's.   | String | optional |  `""`  |
-| <a id="swift_deps.configure_default_minimum_os-tvos"></a>tvos |  The tvOS minimum OS version for packages that don't declare the platform, instead of SwiftPM's oldest supported version. Defaults to SwiftPM's.   | String | optional |  `""`  |
-| <a id="swift_deps.configure_default_minimum_os-visionos"></a>visionos |  The visionOS minimum OS version for packages that don't declare the platform, instead of SwiftPM's oldest supported version. Defaults to SwiftPM's.   | String | optional |  `""`  |
-| <a id="swift_deps.configure_default_minimum_os-watchos"></a>watchos |  The watchOS minimum OS version for packages that don't declare the platform, instead of SwiftPM's oldest supported version. Defaults to SwiftPM's.   | String | optional |  `""`  |
+| <a id="swift_deps.configure_default_minimum_os-ios"></a>ios |  The iOS minimum OS version for packages that don't declare the platform. When unset, the selected Xcode SDK's minimum deployment target is used, or SwiftPM's oldest supported version without Xcode.   | String | optional |  `""`  |
+| <a id="swift_deps.configure_default_minimum_os-macos"></a>macos |  The macOS minimum OS version for packages that don't declare the platform. When unset, the selected Xcode SDK's minimum deployment target is used, or SwiftPM's oldest supported version without Xcode.   | String | optional |  `""`  |
+| <a id="swift_deps.configure_default_minimum_os-tvos"></a>tvos |  The tvOS minimum OS version for packages that don't declare the platform. When unset, the selected Xcode SDK's minimum deployment target is used, or SwiftPM's oldest supported version without Xcode.   | String | optional |  `""`  |
+| <a id="swift_deps.configure_default_minimum_os-visionos"></a>visionos |  The visionOS minimum OS version for packages that don't declare the platform. When unset, the selected Xcode SDK's minimum deployment target is used, or SwiftPM's oldest supported version without Xcode.   | String | optional |  `""`  |
+| <a id="swift_deps.configure_default_minimum_os-watchos"></a>watchos |  The watchOS minimum OS version for packages that don't declare the platform. When unset, the selected Xcode SDK's minimum deployment target is used, or SwiftPM's oldest supported version without Xcode.   | String | optional |  `""`  |
 
 <a id="swift_deps.configure_explicit_modules"></a>
 

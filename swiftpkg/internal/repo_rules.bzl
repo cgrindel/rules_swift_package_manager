@@ -48,9 +48,10 @@ A JSON file that contains a mapping of Swift products and Swift modules.\
     "minimum_os_defaults": attr.string_dict(
         doc = """\
 The minimum OS version per platform (`ios`, `macos`, `tvos`, `visionos`, \
-`watchos`) for a package that doesn't declare that platform, in place of \
-SwiftPM's oldest supported version. Declared versions are unchanged. Set by \
-the `swift_deps.configure_default_minimum_os` tag.\
+`watchos`) for a package that doesn't declare that platform, in place of the \
+SDK minimum from `package_repos` (or SwiftPM's oldest supported version). \
+Declared versions are unchanged. Set by the \
+`swift_deps.configure_default_minimum_os` tag.\
 """,
     ),
     "module_aliases": attr.string_dict(
@@ -68,11 +69,14 @@ explicit module maps).\
     "package_repos": attr.label(
         doc = """\
 A JSON file listing the Bazel repository names of every Swift package declared \
-alongside this one (`{"repo_names": [...]}`). When set, this package's \
+alongside this one and the selected Xcode SDKs' minimum deployment targets \
+(`{"repo_names": [...], "sdk_minimum_os": {...}}`). When set, this package's \
 generated targets build against the highest minimum OS version found among \
 the package's own platform declarations and the effective versions of the \
-packages it depends on, matching `swift build`. Set by the `swift_deps` bzlmod \
-extension; when unset only the package's own declarations are used.\
+packages it depends on, matching `swift build`, and platforms it doesn't \
+declare default to the SDK minimum. Set by the `swift_deps` bzlmod extension; \
+when unset only the package's own declarations and SwiftPM's fallbacks are \
+used.\
 """,
     ),
     "system_sdk_deps": attr.bool(

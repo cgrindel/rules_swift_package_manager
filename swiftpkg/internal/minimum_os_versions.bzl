@@ -49,6 +49,31 @@ def _validate_defaults(defaults):
             )
     return None
 
+def _effective_defaults(overrides, sdk_minimum_os):
+    """Picks the version for each platform a package doesn't declare.
+
+    In order: the root's override (`swift_deps.configure_default_minimum_os`),
+    then the selected Xcode SDK's minimum deployment target, then SwiftPM's
+    fallback (off macOS or when the SDK can't be read). An SDK minimum below
+    SwiftPM's fallback isn't used.
+
+    Args:
+        overrides: A `dict` mapping platform names to version `string` values.
+        sdk_minimum_os: A `dict` mapping platform names to the SDKs' minimum
+            deployment targets.
+
+    Returns:
+        A `dict` mapping platform names to version `string` values, for the
+        platforms that have an override or an SDK minimum.
+    """
+    defaults = {}
+    for platform_name, config in _MINIMUM_OS_CONFIG_BY_PLATFORM.items():
+        if overrides.get(platform_name):
+            defaults[platform_name] = overrides[platform_name]
+        elif sdk_minimum_os.get(platform_name) and not _is_higher(config.fallback, sdk_minimum_os[platform_name]):
+            defaults[platform_name] = sdk_minimum_os[platform_name]
+    return defaults
+
 def _by_platform(pkg_info, dep_versions = [], defaults = {}):
     """Derives the effective minimum OS version for each supported platform.
 
@@ -272,6 +297,7 @@ def _transition_attrs(versions):
 
 minimum_os_versions = struct(
     by_platform = _by_platform,
+    effective_defaults = _effective_defaults,
     fallback = _fallback,
     for_targets = _for_targets,
     is_higher = _is_higher,

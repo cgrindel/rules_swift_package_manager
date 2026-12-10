@@ -6,10 +6,12 @@ load("//swiftpkg/internal:bazel_repo_names.bzl", "bazel_repo_names")
 load("//swiftpkg/internal:bazel_target_mods.bzl", "bazel_target_mods")
 load("//swiftpkg/internal:header_symlinks.bzl", "header_symlinks")
 load("//swiftpkg/internal:local_swift_package.bzl", "local_swift_package")
+load("//swiftpkg/internal:minimum_os_platforms.bzl", "minimum_os_platforms")
 load("//swiftpkg/internal:minimum_os_versions.bzl", "minimum_os_versions")
 load("//swiftpkg/internal:pkginfo_dependencies.bzl", "pkginfo_dependencies")
 load("//swiftpkg/internal:pkginfos.bzl", "pkginfos")
 load("//swiftpkg/internal:registry_swift_package.bzl", "registry_swift_package")
+load("//swiftpkg/internal:repo_rules.bzl", "repo_rules")
 load("//swiftpkg/internal:repository_utils.bzl", "repository_utils")
 load("//swiftpkg/internal:swift_deps_info.bzl", "swift_deps_info")
 load("//swiftpkg/internal:swift_package.bzl", "PATCH_ATTRS", "TOOL_ATTRS", "swift_package")
@@ -527,7 +529,7 @@ def _declare_pkgs_from_package(
     # Record every package repository declared below so that each package
     # repository can read the effective minimum OS versions of the
     # dependencies that exist without failing on ones that do not.
-    package_repos = _declare_package_repos(all_deps_by_id)
+    package_repos = _declare_package_repos(all_deps_by_id, from_package)
 
     # Declare the Bazel repositories.
     for dep in all_deps_by_id.values():
@@ -594,11 +596,55 @@ _PACKAGE_REPOS_REPO_NAME = "swift_deps_package_repos"
 
 _PACKAGE_REPOS_FILE = "package_repos.json"
 
+def _read_sdk_minimum_os(repository_ctx):
+    """Reads each Apple SDK's minimum deployment target from the selected Xcode.
+
+    Never fails: off macOS, without Xcode, or for an SDK that can't be read,
+    the platform is left out and its packages keep SwiftPM's fallback.
+
+    Args:
+        repository_ctx: A `repository_ctx`.
+
+    Returns:
+        A `dict` mapping platform names to version `string` values.
+    """
+    if not repository_utils.is_macos(repository_ctx):
+        return {}
+
+    env = repo_rules.get_exec_env(repository_ctx)
+    repository_ctx.watch(env.get("DEVELOPER_DIR") or "/var/db/xcode_select_link")
+
+    versions = {}
+    for platform, config in minimum_os_platforms.by_platform().items():
+        _, sdk = repository_utils.exec_toolchain_command(
+            repository_ctx,
+            ["--sdk", config.sdk_name, "--show-sdk-path"],
+            env = env,
+        )
+        if sdk.return_code != 0 or not sdk.stdout.strip():
+            continue
+
+        settings_path = repository_ctx.path(sdk.stdout.strip()).get_child("SDKSettings.json")
+        repository_ctx.watch(settings_path)
+        if not settings_path.exists:
+            continue
+        settings = json.decode(repository_ctx.read(settings_path), default = None)
+        if type(settings) != "dict":
+            continue
+        target = settings.get("SupportedTargets", {}).get(config.sdk_name, {})
+        minimum = target.get("MinimumDeploymentTarget") if type(target) == "dict" else None
+        if minimum:
+            versions[platform] = minimum
+    return versions
+
 def _swift_deps_package_repos_impl(repository_ctx):
     repository_ctx.file(
         _PACKAGE_REPOS_FILE,
         content = json.encode_indent(
-            {"repo_names": repository_ctx.attr.repo_names},
+            {
+                "repo_names": repository_ctx.attr.repo_names,
+                "sdk_minimum_os": _read_sdk_minimum_os(repository_ctx),
+            },
             indent = "  ",
         ),
         executable = False,
@@ -611,17 +657,22 @@ def _swift_deps_package_repos_impl(repository_ctx):
 
 _swift_deps_package_repos = repository_rule(
     implementation = _swift_deps_package_repos_impl,
-    attrs = {
+    attrs = dicts.add(repo_rules.env_attrs, {
         "repo_names": attr.string_list(
             doc = "The names of every Swift package repository declared by the extension.",
         ),
-    },
-    doc = "Lists the Swift package repositories declared by the `swift_deps` extension.",
+    }),
+    doc = """\
+Lists the Swift package repositories declared by the `swift_deps` extension, \
+and the selected Xcode's SDK minimum deployment targets.\
+""",
 )
 
-def _declare_package_repos(all_deps_by_id):
+def _declare_package_repos(all_deps_by_id, from_package):
     _swift_deps_package_repos(
         name = _PACKAGE_REPOS_REPO_NAME,
+        env = from_package.env or None,
+        env_inherit = from_package.env_inherit or None,
         repo_names = sorted([
             bazel_repo_names.from_identity(identity)
             for identity in all_deps_by_id.keys()
@@ -1166,8 +1217,9 @@ _configure_default_minimum_os_tag = tag_class(
     attrs = {
         platform: attr.string(
             doc = """\
-The {} minimum OS version for packages that don't declare the platform, \
-instead of SwiftPM's oldest supported version. Defaults to SwiftPM's.\
+The {} minimum OS version for packages that don't declare the platform. \
+When unset, the selected Xcode SDK's minimum deployment target is used, or \
+SwiftPM's oldest supported version without Xcode.\
 """.format(name),
         )
         for platform, name in [
@@ -1180,13 +1232,18 @@ instead of SwiftPM's oldest supported version. Defaults to SwiftPM's.\
     },
     doc = """\
 Root-only minimum OS versions for Swift packages that don't declare a \
-platform in their manifest. SwiftPM builds such a package at its oldest \
-supported version (e.g. macOS 10.13), which can be far below your app's \
-deployment target. Objects built for different deployment targets can define \
-the same weak symbol differently, and the linker can mix the copies \
-(https://github.com/swiftlang/swift/issues/95296). Setting these to your \
-app's minimum OS builds those packages at it instead; packages that depend on \
-them are raised to match, as SwiftPM does. Declared versions are unchanged.\
+platform in their manifest.
+
+By default such a package builds at the selected Xcode SDK's minimum \
+deployment target (read from its `SDKSettings.json`), or at SwiftPM's oldest \
+supported version (e.g. macOS 10.13) on hosts without Xcode or when the SDK \
+can't be read. Either can still be far below your app's deployment target, \
+and objects built for different deployment targets can define the same weak \
+symbol differently, which the linker can mix \
+(https://github.com/swiftlang/swift/issues/95296). Setting a platform here to \
+your app's minimum OS builds those packages at it instead. Packages that \
+depend on them are raised to match, as SwiftPM does. Versions a package \
+declares are unchanged (never below SwiftPM's oldest supported version).\
 """,
 )
 
@@ -1507,6 +1564,7 @@ swift_deps_test_utils = struct(
     declare_pkg_from_dependency = _declare_pkg_from_dependency,
     inference_configuration = _inference_configuration,
     minimum_os_defaults = _minimum_os_defaults,
+    read_sdk_minimum_os = _read_sdk_minimum_os,
     inference_settings = _inference_settings,
     record_inference_packages = _record_inference_packages,
     unknown_inference_packages_error = _unknown_inference_packages_error,
