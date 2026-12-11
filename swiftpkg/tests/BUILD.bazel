@@ -23,6 +23,7 @@ load(":pkginfo_targets_tests.bzl", "pkginfo_targets_test_suite")
 load(":pkginfo_traits_tests.bzl", "pkginfo_traits_test_suite")
 load(":pkginfos_clang_src_info_tests.bzl", "pkginfos_clang_src_info_test_suite")
 load(":pkginfos_command_args_tests.bzl", "pkginfos_command_args_test_suite")
+load(":pkginfos_tests.bzl", "pkginfos_test_suite")
 load(":repo_rules_tests.bzl", "repo_rules_test_suite")
 load(":repository_files_tests.bzl", "repository_files_test_suite")
 load(":repository_utils_tests.bzl", "repository_utils_test_suite")
@@ -81,6 +82,8 @@ pkginfo_traits_test_suite()
 pkginfos_clang_src_info_test_suite()
 
 pkginfos_command_args_test_suite()
+
+pkginfos_test_suite()
 
 repo_rules_test_suite()
 

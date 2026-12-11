@@ -46,6 +46,18 @@ def _is_auto_discovered_resource(path):
            _is_under_asset_catalog_dir(path) or \
            _is_under_xcdatamodeld_dir(path)
 
+def _is_xcprivacy(path):
+    """Returns True if the path is a `.xcprivacy` file.
+
+    Args:
+        path: A `string` representing a file path.
+
+    Returns:
+        A `bool`.
+    """
+    return paths.split_extension(path)[1] == ".xcprivacy"
+
 resource_files = struct(
     is_auto_discovered_resource = _is_auto_discovered_resource,
+    is_xcprivacy = _is_xcprivacy,
 )
