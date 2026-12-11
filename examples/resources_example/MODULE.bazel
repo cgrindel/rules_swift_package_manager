@@ -75,6 +75,7 @@ use_repo(
     "swiftpkg_app_lovin_sdk",
     "swiftpkg_c_package_with_resources",
     "swiftpkg_googlesignin_ios",
+    "swiftpkg_objc_resource_dep_fixture",
     "swiftpkg_package_with_resources",
     "swiftpkg_recaptcha_enterprise_mobile_sdk",
     "swiftpkg_sdwebimageswiftui",

@@ -800,6 +800,12 @@ def _clang_target_build_file(repository_ctx, pkg_ctx, target):
                 clang_apple_res_bundle_info.objc_accessor_hdr_label_name,
             ))
 
+            # Private -I: `includes` would leak the header dir to dependents.
+            res_copts.append("-I$(BINDIR)/external/{}/{}".format(
+                repository_ctx.name,
+                clang_apple_res_bundle_info.objc_accessor_hdr_label_name,
+            ))
+
         if clang_src_info.organized_srcs.objc_srcs or res_objc_srcs:
             child_name = "{}_objc".format(bzl_target_name)
             child_dep_names.append(child_name)
