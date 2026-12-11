@@ -24,35 +24,39 @@ def _version_tuple(value):
 def _is_higher(version, other):
     return _version_tuple(version) > _version_tuple(other)
 
-def _by_platform(pkg_info, dep_versions = []):
+def _by_platform(pkg_info, dep_versions = [], sdk_minimum_os = {}, enforce_sdk_minimum_os = False):
     """Derives the effective minimum OS version for each supported platform.
 
-    SwiftPM compiles a module against the highest deployment target found
-    among the declaring package and the packages it depends on. Mirror that by
-    starting from the higher of the declared version and the fallback (the
-    oldest supported version) and raising each platform to the highest version
-    required by any dependency. A version is never lowered.
+    Omitted platforms use the SDK minimum, or the built-in fallback if the SDK
+    minimum is unavailable. SDK enforcement raises lower manifest declarations.
+    Dependency requirements can raise the result.
 
     Args:
         pkg_info: A `struct` as returned by `pkginfos.new`.
         dep_versions: A `list` of `dict` values as returned by this function,
             one per package dependency, holding the effective versions of
             that dependency.
+        sdk_minimum_os: Minimum deployment targets reported by the selected SDKs.
+        enforce_sdk_minimum_os: Whether to raise explicit declarations to the SDK minimum.
 
     Returns:
         A `dict` mapping supported platform names to version `string` values.
     """
     versions = {
-        platform_name: config.fallback
-        for platform_name, config in _MINIMUM_OS_CONFIG_BY_PLATFORM.items()
+        name: sdk_minimum_os.get(name, config.fallback)
+        for name, config in _MINIMUM_OS_CONFIG_BY_PLATFORM.items()
     }
-
     for platform in pkg_info.platforms:
-        if platform.name in _MINIMUM_OS_CONFIG_BY_PLATFORM:
-            # Like Xcode, never go below the oldest supported version.
-            if _is_higher(platform.version, versions[platform.name]):
-                versions[platform.name] = platform.version
+        if platform.name in versions:
+            version = platform.version
+            if enforce_sdk_minimum_os and platform.name in sdk_minimum_os:
+                version = max(version, sdk_minimum_os[platform.name], key = _version_tuple)
+            versions[platform.name] = version
 
+    return _merge_versions(versions, dep_versions)
+
+def _merge_versions(base, dep_versions):
+    versions = dict(base)
     for dep in dep_versions:
         for platform_name, version in dep.items():
             if platform_name not in _MINIMUM_OS_CONFIG_BY_PLATFORM:
@@ -123,7 +127,7 @@ def _restrict(versions, platforms):
         if name in platforms
     }
 
-def _for_targets(pkg_info, dep_versions_by_identity = {}):
+def _for_targets(pkg_info, dep_versions_by_identity = {}, sdk_minimum_os = {}, enforce_sdk_minimum_os = False):
     """Derives effective minimum OS versions for each non-test target.
 
     Mirrors SwiftPM, which raises a module's deployment target to the
@@ -135,12 +139,18 @@ def _for_targets(pkg_info, dep_versions_by_identity = {}):
         dep_versions_by_identity: A `dict` mapping dependency package
             identities to the `dict` those packages exported (see
             `minimum_os_versions.new_exported`).
+        sdk_minimum_os: Minimum deployment targets reported by the selected SDKs.
+        enforce_sdk_minimum_os: Whether to raise explicit declarations to the SDK minimum.
 
     Returns:
         A `struct` with `targets` (target name to versions), `products`
         (product name to versions) and `package` (the package-wide maximum).
     """
-    declared = _by_platform(pkg_info)
+    declared = _by_platform(
+        pkg_info,
+        sdk_minimum_os = sdk_minimum_os,
+        enforce_sdk_minimum_os = enforce_sdk_minimum_os,
+    )
     targets = [t for t in pkg_info.targets if t.type != target_types.test]
     products_by_name = {p.name: p for p in pkg_info.products}
     target_names = [t.name for t in targets]
@@ -195,7 +205,7 @@ def _for_targets(pkg_info, dep_versions_by_identity = {}):
             dep_versions = []
             for target_dep in target.dependencies:
                 dep_versions.extend(_dep_versions_list(target_dep))
-            versions = _by_platform(pkg_info, dep_versions)
+            versions = _merge_versions(declared, dep_versions)
             if versions != versions_by_target[target.name]:
                 versions_by_target[target.name] = versions
                 changed = True
@@ -205,10 +215,10 @@ def _for_targets(pkg_info, dep_versions_by_identity = {}):
     return struct(
         targets = versions_by_target,
         products = {
-            name: _by_platform(pkg_info, _product_targets_versions(product))
+            name: _merge_versions(declared, _product_targets_versions(product))
             for name, product in products_by_name.items()
         },
-        package = _by_platform(pkg_info, versions_by_target.values()),
+        package = _merge_versions(declared, versions_by_target.values()),
     )
 
 def _new_exported(effective):

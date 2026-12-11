@@ -59,12 +59,9 @@ explicit module maps).\
     ),
     "package_repos": attr.label(
         doc = """\
-A JSON file listing the Bazel repository names of every Swift package declared \
-alongside this one (`{"repo_names": [...]}`). When set, this package's \
-generated targets build against the highest minimum OS version found among \
-the package's own platform declarations and the effective versions of the \
-packages it depends on, matching `swift build`. Set by the `swift_deps` bzlmod \
-extension; when unset only the package's own declarations are used.\
+A JSON file supplied by `swift_deps` with the declared package repository names, \
+the selected SDKs' minimum deployment targets, and the `enforce_sdk_minimum_os` \
+setting. Generated targets also account for their dependencies' deployment targets.\
 """,
     ),
     "system_sdk_deps": attr.bool(
@@ -128,7 +125,7 @@ def _get_exec_env(repository_ctx):
     env_inherit = repository_ctx.attr.env_inherit
     for key in env_inherit:
         env[key] = repository_ctx.getenv(key)
-    dev_dir = repository_ctx.os.environ.get(_DEVELOPER_DIR_ENV)
+    dev_dir = repository_ctx.getenv(_DEVELOPER_DIR_ENV)
     if dev_dir:
         env[_DEVELOPER_DIR_ENV] = dev_dir
     return env

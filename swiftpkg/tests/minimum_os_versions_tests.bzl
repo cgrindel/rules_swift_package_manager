@@ -220,20 +220,22 @@ def _by_platform_ignores_unsupported_dependency_platforms_test(ctx):
 
 by_platform_ignores_unsupported_dependency_platforms_test = unittest.make(_by_platform_ignores_unsupported_dependency_platforms_test)
 
-def _by_platform_clamps_declared_below_fallback_to_fallback_test(ctx):
+def _by_platform_prefers_declaration_to_builtin_fallback_test(ctx):
     env = unittest.begin(ctx)
-
-    # iOS fallback = 12.0.  A package declaring iOS 11 must yield 12.0,
-    # not 11.0: SwiftPM clamps to oldestSupportedVersion (12.0 for iOS).
-    actual = minimum_os_versions.by_platform(
-        _pkg_info(platforms = [_ios("11.0")]),
-    )
-
-    asserts.equals(env, "12.0", actual["ios"])
+    pkg_info = _pkg_info(platforms = [_ios("11.0")])
+    for enforce in [False, True]:
+        actual = minimum_os_versions.by_platform(pkg_info, enforce_sdk_minimum_os = enforce)
+        asserts.equals(env, "11.0", actual["ios"])
+        actual = minimum_os_versions.by_platform(
+            pkg_info,
+            sdk_minimum_os = {"ios": "11.4"},
+            enforce_sdk_minimum_os = enforce,
+        )
+        asserts.equals(env, "11.4" if enforce else "11.0", actual["ios"])
 
     return unittest.end(env)
 
-by_platform_clamps_declared_below_fallback_to_fallback_test = unittest.make(_by_platform_clamps_declared_below_fallback_to_fallback_test)
+by_platform_prefers_declaration_to_builtin_fallback_test = unittest.make(_by_platform_prefers_declaration_to_builtin_fallback_test)
 
 def _by_platform_keeps_declared_above_fallback_test(ctx):
     env = unittest.begin(ctx)
@@ -281,6 +283,37 @@ def _target_dep(name):
     )
 
 _CASE_PATHS = pkginfos.new_dependency(identity = "swift-case-paths", name = "swift-case-paths")
+
+def _sdk_minimum_flag_only_affects_declared_platforms_test(ctx):
+    env = unittest.begin(ctx)
+    pkg_info = struct(
+        name = "Client",
+        platforms = [_ios("14.0"), _macos("14.10")],
+        dependencies = [_CASE_PATHS],
+        products = [struct(name = "Client", targets = ["Core"])],
+        targets = [
+            _target("Core"),
+            _target("Backend", [_product_dep("CasePaths", "swift-case-paths")]),
+        ],
+    )
+    for enforce, expected_ios in [(False, "14.0"), (True, "15.0")]:
+        effective = minimum_os_versions.for_targets(
+            pkg_info,
+            {"swift-case-paths": _exported("16.0", "12.0", ["CasePaths"])},
+            sdk_minimum_os = {"ios": "15.0", "macos": "14.9", "tvos": "15.0"},
+            enforce_sdk_minimum_os = enforce,
+        )
+        asserts.equals(env, expected_ios, effective.targets["Core"]["ios"])
+        asserts.equals(env, expected_ios, effective.products["Client"]["ios"])
+        asserts.equals(env, "16.0", effective.targets["Backend"]["ios"])
+        asserts.equals(env, "16.0", effective.package["ios"])
+        asserts.equals(env, "14.10", effective.package["macos"])
+        asserts.equals(env, "15.0", effective.package["tvos"])
+        asserts.equals(env, "4.0", effective.package["watchos"])
+
+    return unittest.end(env)
+
+sdk_minimum_flag_only_affects_declared_platforms_test = unittest.make(_sdk_minimum_flag_only_affects_declared_platforms_test)
 
 def _exported(ios, macos, products):
     versions = {"ios": ios, "macos": macos}
@@ -444,9 +477,10 @@ def minimum_os_versions_test_suite():
         by_platform_uses_dependency_fallback_when_platform_absent_test,
         by_platform_adopts_platform_declared_only_by_dependency_test,
         by_platform_ignores_unsupported_dependency_platforms_test,
-        by_platform_clamps_declared_below_fallback_to_fallback_test,
+        by_platform_prefers_declaration_to_builtin_fallback_test,
         by_platform_keeps_declared_above_fallback_test,
         is_higher_compares_numerically_test,
+        sdk_minimum_flag_only_affects_declared_platforms_test,
         for_targets_raises_only_importing_targets_test,
         for_targets_uses_package_maximum_for_unknown_product_test,
         for_targets_respects_dependency_platform_conditions_test,

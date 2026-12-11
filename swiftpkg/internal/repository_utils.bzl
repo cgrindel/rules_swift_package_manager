@@ -26,6 +26,29 @@ def _is_windows(repository_ctx):
     """
     return repository_ctx.os.name.lower().startswith("windows")
 
+def _exec_toolchain_command(repository_ctx, arguments, env = {}, working_directory = ""):
+    """Runs a toolchain command through xcrun on macOS or directly on other hosts.
+
+    Args:
+        repository_ctx: The repository or module context running the command.
+        arguments: Command arguments, including any xcrun options on macOS.
+        env: Environment variables for the command.
+        working_directory: Directory in which to run the command.
+
+    Returns:
+        The executed argument list and the Bazel execution result.
+    """
+    exec_args = ["xcrun"] if _is_macos(repository_ctx) else []
+    exec_args.extend(arguments)
+
+    exec_env = env if _is_windows(repository_ctx) else dicts.add(env, {"SDKROOT": ""})
+    result = repository_ctx.execute(
+        exec_args,
+        environment = exec_env,
+        working_directory = working_directory,
+    )
+    return exec_args, result
+
 def _execute_spm_command(
         repository_ctx,
         arguments,
@@ -50,23 +73,10 @@ def _execute_spm_command(
     Returns:
         A `string` representing the stdout of the command execution.
     """
-    exec_args = []
-    if _is_macos(repository_ctx):
-        exec_args.append("xcrun")
-    exec_args.extend(arguments)
-
-    # It is critical that the SPM commands execute using the host's default
-    # SDK. This is typically MacOS.  If the SDKROOT is set to iOS for example,
-    # the SPM command will fail because it cannot compile the package manifest.
-    # Example: rules_xcodeproj sets the SDKROOT before executing
-    # generate_bazel_dependencies.sh.
-    # On Windows, Swift finds its SDK through SDKROOT.
-    env_overrides = {} if _is_windows(repository_ctx) else {"SDKROOT": ""}
-    exec_env = dicts.add(env, env_overrides)
-
-    exec_result = repository_ctx.execute(
-        exec_args,
-        environment = exec_env,
+    exec_args, exec_result = _exec_toolchain_command(
+        repository_ctx,
+        arguments,
+        env = env,
         working_directory = working_directory,
     )
     if exec_result.return_code != 0 and not _can_ignore_spm_error(exec_result):
@@ -256,6 +266,7 @@ def _replace_working_directory(json_str, working_directory):
 repository_utils = struct(
     copy = _copy,
     exec_spm_command = _execute_spm_command,
+    exec_toolchain_command = _exec_toolchain_command,
     is_macos = _is_macos,
     is_windows = _is_windows,
     package_name = _package_name,
