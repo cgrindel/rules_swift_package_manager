@@ -149,6 +149,43 @@ minimum_os_probe = rule(
     doc = "Emits a file named after the minimum OS it is configured with.",
 )
 
+def _root_minimum_os_transition_impl(_settings, attr):
+    return {
+        "//command_line_option:macos_minimum_os": attr.macos_minimum_os,
+        "//command_line_option:minimum_os_version": attr.macos_minimum_os,
+    }
+
+_root_minimum_os_transition = transition(
+    implementation = _root_minimum_os_transition_impl,
+    inputs = [],
+    outputs = [
+        "//command_line_option:macos_minimum_os",
+        "//command_line_option:minimum_os_version",
+    ],
+)
+
+minimum_os_root = rule(
+    implementation = _minimum_os_probe_impl,
+    cfg = _root_minimum_os_transition,
+    attrs = {
+        "deps": attr.label_list(
+            doc = "Wrapped package targets imported by this target.",
+        ),
+        "macos_minimum_os": attr.string(
+            doc = "The macOS minimum this target is built for, like a root at its own minimum.",
+            mandatory = True,
+        ),
+        "_allowlist_function_transition": attr.label(
+            default = "@bazel_tools//tools/allowlists/function_transition_allowlist",
+        ),
+    },
+    fragments = ["cpp"],
+    doc = """\
+A `minimum_os_probe` built for its own macOS minimum, as a target that isn't \
+a package (e.g. a root `swift_library`) is.\
+""",
+)
+
 def _stub_toolchain_impl(_ctx):
     return [platform_common.ToolchainInfo()]
 

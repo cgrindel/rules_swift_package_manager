@@ -545,6 +545,59 @@ def _effective_defaults_test(ctx):
 
 effective_defaults_test = unittest.make(_effective_defaults_test)
 
+def _transition_attrs_marks_defaulted_platforms_test(ctx):
+    env = unittest.begin(ctx)
+
+    # A package declaring macOS 13 imports SwiftProtobuf, which declares no
+    # macOS, under a default of 15: both are at 15 (the importer raised, as
+    # SwiftPM does), and both mark macOS as defaulted, since their
+    # declarations alone ask for 10.13 and 13.
+    defaults = {"macos": "15.0"}
+    protobuf = minimum_os_versions.for_targets(
+        struct(
+            name = "swift-shared",
+            dependencies = [],
+            platforms = [],
+            products = [struct(name = "Shared", targets = ["Shared"])],
+            targets = [_target("Shared")],
+        ),
+        defaults = defaults,
+    )
+    importer = minimum_os_versions.for_targets(
+        struct(
+            name = "Isomer",
+            dependencies = [_SHARED],
+            platforms = [_macos("13.0")],
+            products = [struct(name = "Isomer", targets = ["Isomer"])],
+            targets = [_target("Isomer", [_product_dep("Shared", "swift-shared")])],
+        ),
+        {"swift-shared": minimum_os_versions.new_exported(protobuf)},
+        defaults = defaults,
+    )
+    for effective, name in [(protobuf, "Shared"), (importer, "Isomer")]:
+        attrs = minimum_os_versions.transition_attrs(
+            effective.targets[name],
+            effective.floor.targets[name],
+        )
+        asserts.equals(env, "15.0", attrs["macos_minimum_os"], name)
+        asserts.equals(env, ["macos"], attrs["defaulted_minimum_os"], name)
+
+    # Without defaults nothing is marked, so generated BUILD files don't
+    # change.
+    plain = minimum_os_versions.for_targets(struct(
+        name = "Isomer",
+        dependencies = [],
+        platforms = [_macos("13.0")],
+        products = [],
+        targets = [_target("Isomer")],
+    ))
+    attrs = minimum_os_versions.transition_attrs(plain.targets["Isomer"], plain.floor.targets["Isomer"])
+    asserts.false(env, "defaulted_minimum_os" in attrs)
+
+    return unittest.end(env)
+
+transition_attrs_marks_defaulted_platforms_test = unittest.make(_transition_attrs_marks_defaulted_platforms_test)
+
 def minimum_os_versions_test_suite():
     return unittest.suite(
         "minimum_os_versions_tests",
@@ -567,5 +620,6 @@ def minimum_os_versions_test_suite():
         by_platform_uses_default_for_undeclared_platforms_test,
         for_targets_shares_one_default_across_importers_test,
         validate_defaults_test,
+        transition_attrs_marks_defaulted_platforms_test,
         effective_defaults_test,
     )

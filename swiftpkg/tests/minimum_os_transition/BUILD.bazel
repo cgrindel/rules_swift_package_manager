@@ -4,7 +4,7 @@ load("@cgrindel_bazel_starlib//bzlformat:defs.bzl", "bzlformat_pkg")
 load("@rules_cc//cc:cc_library.bzl", "cc_library")
 load("//swiftpkg/internal:minimum_os_transition.bzl", "spm_minimum_os_binary", "spm_minimum_os_target")
 load(":provider_surface_tests.bzl", "provider_surface_test_suite")
-load(":test_fixtures.bzl", "apple_framework_import_provider_target", "executable_provider_target", "minimum_os_probe", "spm_provider_consumer", "stub_toolchain", "swift_c_provider_target")
+load(":test_fixtures.bzl", "apple_framework_import_provider_target", "executable_provider_target", "minimum_os_probe", "minimum_os_root", "spm_provider_consumer", "stub_toolchain", "swift_c_provider_target")
 load(":transitive_floor_tests.bzl", "transitive_floor_test_suite")
 
 bzlformat_pkg(name = "bzlformat")
@@ -168,6 +168,93 @@ minimum_os_probe(
     deps = [
         ":high_importer_wrapped",
         ":low_importer_wrapped",
+    ],
+)
+
+# Two roots that aren't packages, at macOS 13 and 15, in one binary, both
+# importing a package that declares no macOS (so its minimum is a default).
+# A package builds at one minimum whoever imports it, so a default of 13 is
+# one configuration under both roots, and a default of 15 fails the 13 root's
+# import (`bazel build :default_15_app`; a transition's failure can't be an
+# analysis test's expected failure, so minimum_os_transition_tests checks its
+# message). Manual: they need a root below a default.
+minimum_os_probe(
+    name = "default_15_actual",
+    tags = ["manual"],
+)
+
+spm_minimum_os_target(
+    name = "default_15_wrapped",
+    apple_platform = True,
+    defaulted_minimum_os = ["macos"],
+    ios_minimum_os = "12.0",
+    macos_minimum_os = "15.0",
+    tags = ["manual"],
+    tvos_minimum_os = "12.0",
+    visionos_minimum_os = "1.0",
+    watchos_minimum_os = "4.0",
+    deps = [":default_15_actual"],
+)
+
+[
+    minimum_os_root(
+        name = "default_15_root_{}".format(root.split(".")[0]),
+        macos_minimum_os = root,
+        tags = ["manual"],
+        deps = [":default_15_wrapped"],
+    )
+    for root in [
+        "13.0",
+        "15.0",
+    ]
+]
+
+minimum_os_probe(
+    name = "default_15_app",
+    tags = ["manual"],
+    deps = [
+        ":default_15_root_13",
+        ":default_15_root_15",
+    ],
+)
+
+minimum_os_probe(
+    name = "default_13_actual",
+    tags = ["manual"],
+)
+
+spm_minimum_os_target(
+    name = "default_13_wrapped",
+    apple_platform = True,
+    defaulted_minimum_os = ["macos"],
+    ios_minimum_os = "12.0",
+    macos_minimum_os = "13.0",
+    tags = ["manual"],
+    tvos_minimum_os = "12.0",
+    visionos_minimum_os = "1.0",
+    watchos_minimum_os = "4.0",
+    deps = [":default_13_actual"],
+)
+
+[
+    minimum_os_root(
+        name = "default_13_root_{}".format(root.split(".")[0]),
+        macos_minimum_os = root,
+        tags = ["manual"],
+        deps = [":default_13_wrapped"],
+    )
+    for root in [
+        "13.0",
+        "15.0",
+    ]
+]
+
+minimum_os_probe(
+    name = "default_13_app",
+    tags = ["manual"],
+    deps = [
+        ":default_13_root_13",
+        ":default_13_root_15",
     ],
 )
 

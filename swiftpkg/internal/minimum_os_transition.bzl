@@ -54,6 +54,7 @@ def _transition_outputs(settings, attr):
         platform_type = platform_type,
         importer_minimum_os = settings[minimum_os_config.option],
         imported_minimum_os = minimum_os,
+        defaulted = platform_type in getattr(attr, "defaulted_minimum_os", []),
     )
     if import_error:
         fail(import_error)
@@ -72,12 +73,33 @@ def _version_tuple(value):
     components = _version_string(value).split(".") + ["0", "0", "0"]
     return tuple([int(x if x.isdigit() else "0") for x in components[0:3]])
 
-def _import_error(target_name, platform_type, importer_minimum_os, imported_minimum_os):
+def _import_error(target_name, platform_type, importer_minimum_os, imported_minimum_os, defaulted = False):
     importer_minimum_os = _version_string(importer_minimum_os)
     if not importer_minimum_os:
         return None
     if _version_tuple(importer_minimum_os) >= _version_tuple(imported_minimum_os):
         return None
+
+    if defaulted:
+        # A package builds at one minimum whoever imports it, so a default
+        # can't follow each importer down: two importers at different
+        # minimums would link two copies of the package.
+        return """\
+The target '{target_name}' requires {platform_type} {imported_minimum_os}, but \
+is being imported from a target configured for {platform_type} \
+{importer_minimum_os}. Its package doesn't declare {platform_type}, so \
+{imported_minimum_os} is the default for undeclared platforms (the SDK's \
+minimum, or swift_deps.configure_default_minimum_os), and every target that \
+imports it has to be at least that. Lower the default to the lowest importing \
+target's minimum, e.g. swift_deps.configure_default_minimum_os({platform_type} = \
+"{importer_minimum_os}"), or raise the importing target's minimum OS to \
+{imported_minimum_os} or later.\
+""".format(
+            target_name = target_name,
+            platform_type = platform_type,
+            importer_minimum_os = importer_minimum_os,
+            imported_minimum_os = imported_minimum_os,
+        )
 
     return """\
 The target '{target_name}' requires {platform_type} {imported_minimum_os}, but \
@@ -161,6 +183,12 @@ _minimum_os_attrs = {
     "apple_platform": attr.bool(
         default = True,
         doc = "Whether the target platform is Apple's; set by the macros below.",
+    ),
+    "defaulted_minimum_os": attr.string_list(
+        doc = """\
+The platforms whose minimum here comes from a default for undeclared \
+platforms rather than the package's declarations; their import errors say so.\
+""",
     ),
     "deps": attr.label_list(
         aspects = [swift_clang_module_aspect],
