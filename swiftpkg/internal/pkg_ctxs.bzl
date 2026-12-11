@@ -2,6 +2,7 @@
 
 load(":bazel_repo_names.bzl", "bazel_repo_names")
 load(":bazel_target_mods.bzl", btm = "bazel_target_mods")
+load(":declared_repos.bzl", "declared_repos")
 load(":manual_target_deps.bzl", "manual_target_deps")
 load(":minimum_os_versions.bzl", "minimum_os_versions")
 load(":pkginfo_dependencies.bzl", "pkginfo_dependencies")
@@ -150,10 +151,10 @@ def _read_dep_minimum_os_versions(repository_ctx, pkg_info):
     """Reads the effective minimum OS versions of this package's dependencies.
 
     Dependency repositories are declared by the same module extension as this
-    repository, so they share its canonical name prefix. Only repositories
-    listed in the `package_repos` file are read: referencing an undeclared
-    repository fails the fetch, and a dependency can legitimately be absent
-    (e.g. pruned from `Package.resolved` by SwiftPM's target-based
+    repository, so they share its canonical name prefix. Only dependencies that
+    the `package_repos` repository marks as declared are read: referencing an
+    undeclared repository fails the fetch, and a dependency can legitimately
+    be absent (e.g. pruned from `Package.resolved` by SwiftPM's target-based
     resolution). Repositories without the versions file (unresolved
     placeholders) contribute nothing.
 
@@ -168,9 +169,6 @@ def _read_dep_minimum_os_versions(repository_ctx, pkg_info):
     package_repos_label = getattr(repository_ctx.attr, "package_repos", None)
     if package_repos_label == None:
         return {}
-    declared_repo_names = json.decode(
-        repository_ctx.read(package_repos_label),
-    ).get("repo_names", [])
 
     package_name = repository_utils.package_name(repository_ctx)
     canonical_name = repository_ctx.name
@@ -184,7 +182,11 @@ repository name '{name}'.\
     dep_versions = {}
     for identity in _referenced_dependency_identities(pkg_info):
         dep_repo_name = bazel_repo_names.from_identity(identity)
-        if dep_repo_name not in declared_repo_names:
+        if not declared_repos.is_declared(
+            repository_ctx,
+            package_repos_label,
+            dep_repo_name,
+        ):
             continue
         label = Label("@@{prefix}{repo}//:{file}".format(
             prefix = canonical_prefix,
