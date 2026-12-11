@@ -571,6 +571,7 @@ def _new_target_from_json_maps(
             other_hdr_srch_paths.extend(clang_settings.hdr_srch_paths)
         if cxx_settings != None:
             other_hdr_srch_paths.extend(cxx_settings.hdr_srch_paths)
+        defines = objc_files.target_defines(clang_settings, cxx_settings)
         clang_src_info = _new_clang_src_info_from_sources(
             repository_ctx = repository_ctx,
             pkg_path = pkg_path,
@@ -581,12 +582,14 @@ def _new_target_from_json_maps(
             exclude_paths = exclude_paths,
             other_hdr_srch_paths = other_hdr_srch_paths,
             hdr_dir_cache = hdr_dir_cache,
+            defines = defines,
         )
         if objc_files.has_objc_srcs(sources):
             objc_src_info = _new_objc_src_info_from_sources(
                 repository_ctx = repository_ctx,
                 pkg_path = pkg_path,
                 sources = clang_src_info.explicit_srcs + clang_src_info.hdrs,
+                defines = defines,
             )
 
     elif module_type == module_types.system_library:
@@ -1392,9 +1395,9 @@ def _new_swift_src_info(
 
 # MARK: - Clang Source Info
 
-def _detect_frameworks_from_sources(repository_ctx, srcs):
+def _detect_frameworks_from_sources(repository_ctx, srcs, defines = {}):
     """Detect Apple frameworks from #include <Framework/Header.h> patterns in \
-    C source files."""
+    C source files, outside the branches the target's `defines` switch off."""
     frameworks_set = sets.make()
 
     for src in srcs:
@@ -1404,7 +1407,7 @@ def _detect_frameworks_from_sources(repository_ctx, srcs):
 
         # Read the file and look for framework includes
         content = repository_ctx.read(src)
-        lines = content.split("\n")
+        lines = objc_files.active_lines(content, defines)
         for line in lines:
             line = line.strip()
 
@@ -1468,7 +1471,8 @@ def _new_clang_src_info_from_sources(
         public_hdrs_path,
         exclude_paths,
         other_hdr_srch_paths = [],
-        hdr_dir_cache = None):
+        hdr_dir_cache = None,
+        defines = {}):
     # Absolute path to the target. This is typically used for filesystem
     # actions, not for values added to the cc_library or objc_library.
     abs_target_path = paths.normalize(
@@ -1666,7 +1670,11 @@ def _new_clang_src_info_from_sources(
     # GH1290: Can I remove explicit_srcs? I believe that it is obsolete.
 
     # Detect Apple frameworks used by C source files
-    frameworks = _detect_frameworks_from_sources(repository_ctx, all_srcs)
+    frameworks = _detect_frameworks_from_sources(
+        repository_ctx,
+        all_srcs,
+        defines,
+    )
 
     return _new_clang_src_info(
         srcs = srcs,
@@ -1704,12 +1712,17 @@ def _new_clang_src_info(
 
 # MARK: - Objc Source Info
 
-def _new_objc_src_info_from_sources(repository_ctx, pkg_path, sources):
+def _new_objc_src_info_from_sources(
+        repository_ctx,
+        pkg_path,
+        sources,
+        defines = {}):
     srcs = lists.map(sources, lambda s: paths.join(pkg_path, s))
     src_info = objc_files.collect_src_info(
         repository_ctx = repository_ctx,
         root_path = pkg_path,
         srcs = srcs,
+        defines = defines,
     )
 
     return _new_objc_src_info(
