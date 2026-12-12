@@ -488,6 +488,7 @@ def _inference_repository_routing_test(ctx):
                 package_rules = struct(git = _capture, local = _capture, registry = _capture),
             )
             asserts.equals(env, sdk, calls[-1]["system_sdk_deps"], kind)
+            asserts.equals(env, {}, calls[-1]["minimum_os_defaults"], kind)
             asserts.equals(env, binary, calls[-1]["binary_target_deps"], kind)
             asserts.equals(env, "swiftpkg_foo", calls[-1]["name"])
     asserts.equals(env, 12, len(calls))
@@ -762,6 +763,7 @@ def _new_ext_module(
         tag_class: []
         for tag_class in swift_deps_test_utils.bazel_target_mod_tag_classes
     }
+    tags["configure_default_minimum_os"] = []
     tags["configure_explicit_modules"] = []
     tags["configure_package"] = []
     tags["configure_swift_package"] = []
@@ -883,6 +885,181 @@ root_module_direct_dev_deps_test = unittest.make(
     _root_module_direct_dev_deps_test,
 )
 
+def _minimum_os_module(is_root, tags, name = "root"):
+    return struct(
+        is_root = is_root,
+        name = name,
+        tags = struct(configure_default_minimum_os = tags),
+    )
+
+def _minimum_os_tag(**versions):
+    return struct(**{
+        platform: versions.get(platform, "")
+        for platform in ["ios", "macos", "tvos", "visionos", "watchos"]
+    })
+
+def _minimum_os_defaults_test(ctx):
+    env = unittest.begin(ctx)
+
+    actual = swift_deps_test_utils.minimum_os_defaults([
+        _minimum_os_module(True, [_minimum_os_tag(macos = "15.0", ios = "17.0")]),
+        _minimum_os_module(False, [], name = "dep"),
+    ])
+    asserts.equals(env, None, actual.error)
+    asserts.equals(env, {"ios": "17.0", "macos": "15.0"}, actual.versions)
+
+    actual = swift_deps_test_utils.minimum_os_defaults([_minimum_os_module(True, [])])
+    asserts.equals(env, {}, actual.versions)
+
+    actual = swift_deps_test_utils.minimum_os_defaults([
+        _minimum_os_module(False, [_minimum_os_tag(macos = "15.0")], name = "dep"),
+    ])
+    asserts.equals(
+        env,
+        "Only the root module may declare configure_default_minimum_os (found in 'dep').",
+        actual.error,
+    )
+
+    actual = swift_deps_test_utils.minimum_os_defaults([
+        _minimum_os_module(True, [_minimum_os_tag(macos = "15.0"), _minimum_os_tag(ios = "17.0")]),
+    ])
+    asserts.equals(
+        env,
+        "Expected at most one configure_default_minimum_os tag in the root module.",
+        actual.error,
+    )
+
+    actual = swift_deps_test_utils.minimum_os_defaults([
+        _minimum_os_module(True, [_minimum_os_tag(macos = "10.12")]),
+    ])
+    asserts.equals(
+        env,
+        "The macos minimum OS default 10.12 is below SwiftPM's oldest supported version, 10.13.",
+        actual.error,
+    )
+
+    return unittest.end(env)
+
+minimum_os_defaults_test = unittest.make(_minimum_os_defaults_test)
+
+def _minimum_os_defaults_repository_routing_test(ctx):
+    env = unittest.begin(ctx)
+    calls = []
+
+    def _capture(**kwargs):
+        calls.append(kwargs)
+
+    from_package = struct(
+        env = {},
+        env_inherit = [],
+        registries = {},
+        resolved = None,
+        make_files_read_only = False,
+        netrc = None,
+    )
+    for kind in ["git", "local", "registry"]:
+        dep = struct(
+            name = "foo",
+            identity = "foo",
+            source_control = struct(pin = struct(
+                state = struct(revision = "abc", version = "1.0.0"),
+                location = "https://example.com/foo.git",
+            )) if kind == "git" else None,
+            file_system = struct(path = "/workspace/foo") if kind == "local" else None,
+            registry = struct(pin = struct(identity = "example.foo", state = struct(version = "1.0.0"))) if kind == "registry" else None,
+        )
+        swift_deps_test_utils.declare_pkg_from_dependency(
+            dep,
+            None,
+            from_package,
+            None,
+            None,
+            {},
+            {},
+            "",
+            "/workspace",
+            "",
+            None,
+            {"binary_target_deps": False, "system_sdk_deps": False},
+            minimum_os_defaults = {"macos": "15.0"},
+            package_rules = struct(git = _capture, local = _capture, registry = _capture),
+        )
+        asserts.equals(env, {"macos": "15.0"}, calls[-1]["minimum_os_defaults"], kind)
+    asserts.equals(env, 3, len(calls))
+    return unittest.end(env)
+
+minimum_os_defaults_repository_routing_test = unittest.make(_minimum_os_defaults_repository_routing_test)
+
+def _sdk_ctx(os_name, sdks = {}, settings = {}):
+    """A fake `repository_ctx` for `read_sdk_minimum_os`.
+
+    Args:
+        os_name: The host OS name.
+        sdks: A `dict` mapping SDK names to their paths; others fail.
+        settings: A `dict` mapping SDK paths to their `SDKSettings.json`
+            content `string`.
+
+    Returns:
+        A `struct` that mimics `repository_ctx`.
+    """
+
+    # buildifier: disable=unused-variable
+    def _execute(args, environment = {}, working_directory = ""):
+        sdk = sdks.get(args[args.index("--sdk") + 1])
+        if sdk == None:
+            return struct(return_code = 1, stdout = "", stderr = "SDK not found")
+        return struct(return_code = 0, stdout = sdk + "\n", stderr = "")
+
+    def _path(path):
+        return struct(get_child = lambda name: struct(
+            exists = path in settings,
+            sdk = path,
+        ))
+
+    return struct(
+        attr = struct(env = {}, env_inherit = []),
+        execute = _execute,
+        getenv = lambda name: None,
+        os = struct(name = os_name),
+        path = _path,
+        read = lambda path: settings[path.sdk],
+        watch = lambda path: None,
+    )
+
+def _sdk_settings(sdk_name, minimum):
+    return json.encode({
+        "SupportedTargets": {sdk_name: {"MinimumDeploymentTarget": minimum}},
+    })
+
+def _read_sdk_minimum_os_test(ctx):
+    env = unittest.begin(ctx)
+
+    # Xcode: each SDK's minimum; an SDK that's missing or unreadable is left
+    # out.
+    actual = swift_deps_test_utils.read_sdk_minimum_os(_sdk_ctx(
+        "mac os x",
+        sdks = {
+            "appletvos": "/sdks/tv",
+            "iphoneos": "/sdks/ios",
+            "macosx": "/sdks/mac",
+            "watchos": "/sdks/watch",
+        },
+        settings = {
+            "/sdks/ios": _sdk_settings("iphoneos", "15.0"),
+            "/sdks/mac": _sdk_settings("macosx", "12.0"),
+            "/sdks/tv": "not json",
+        },
+    ))
+    asserts.equals(env, {"ios": "15.0", "macos": "12.0"}, actual)
+
+    # No Xcode (xcrun fails) or not macOS: nothing, so SwiftPM's fallbacks.
+    asserts.equals(env, {}, swift_deps_test_utils.read_sdk_minimum_os(_sdk_ctx("mac os x")))
+    asserts.equals(env, {}, swift_deps_test_utils.read_sdk_minimum_os(_sdk_ctx("linux")))
+
+    return unittest.end(env)
+
+read_sdk_minimum_os_test = unittest.make(_read_sdk_minimum_os_test)
+
 def swift_deps_test_suite():
     return unittest.suite(
         "swift_deps_tests",
@@ -891,6 +1068,9 @@ def swift_deps_test_suite():
         unknown_inference_packages_test,
         inference_validation_test,
         inference_repository_routing_test,
+        minimum_os_defaults_test,
+        minimum_os_defaults_repository_routing_test,
+        read_sdk_minimum_os_test,
         header_symlinks_routing_test,
         configure_package_patches_git_test,
         configure_package_patches_registry_test,

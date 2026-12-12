@@ -1585,7 +1585,8 @@ def _minimum_os_wrapper_decl(pkg_ctx, target, kind, name, actual, visibility):
     # their dependencies' floors in `pkg_ctxs`.
     effective = pkg_ctx.minimum_os_versions
     versions = effective.targets.get(target.name, effective.package)
-    attrs.update(minimum_os_versions.transition_attrs(versions))
+    floors = effective.floor.targets.get(target.name, effective.floor.package)
+    attrs.update(minimum_os_versions.transition_attrs(versions, floors))
     return build_decls.new(
         kind = kind,
         name = name,

@@ -28,7 +28,8 @@ def _read(
         bazel_target_mods = "",
         system_sdk_deps = False,
         binary_target_deps = False,
-        header_symlinks = []):
+        header_symlinks = [],
+        minimum_os_defaults = {}):
     pkg_info = pkginfos.get(
         repository_ctx = repository_ctx,
         directory = repo_dir,
@@ -48,6 +49,10 @@ def _read(
         system_sdk_deps = system_sdk_deps,
         binary_target_deps = binary_target_deps,
         header_symlinks = header_symlinks,
+        minimum_os_defaults = minimum_os_versions.effective_defaults(
+            minimum_os_defaults,
+            _read_sdk_minimum_os(repository_ctx),
+        ),
         dep_minimum_os_versions = _read_dep_minimum_os_versions(
             repository_ctx,
             pkg_info,
@@ -73,7 +78,8 @@ def _new(
         dep_minimum_os_versions = {},
         system_sdk_deps = False,
         binary_target_deps = False,
-        header_symlinks = []):
+        header_symlinks = [],
+        minimum_os_defaults = {}):
     manual_target_deps.validate(pkg_info, target_deps)
 
     # A package's sources may import an aliased module under its original
@@ -108,6 +114,7 @@ def _new(
         minimum_os_versions = minimum_os_versions.for_targets(
             pkg_info,
             dep_minimum_os_versions,
+            defaults = minimum_os_defaults,
         ),
     )
 
@@ -145,6 +152,23 @@ def _referenced_dependency_identities(pkg_info):
             if dep != None:
                 identities[dep.identity] = None
     return sorted(identities.keys())
+
+def _read_sdk_minimum_os(repository_ctx):
+    """Reads the SDK minimum deployment targets the `swift_deps` extension found.
+
+    Args:
+        repository_ctx: A `repository_ctx`.
+
+    Returns:
+        A `dict` mapping platform names to version `string` values; empty
+        without the `package_repos` file or off macOS.
+    """
+    package_repos_label = getattr(repository_ctx.attr, "package_repos", None)
+    if package_repos_label == None:
+        return {}
+    return json.decode(
+        repository_ctx.read(package_repos_label),
+    ).get("sdk_minimum_os", {})
 
 def _read_dep_minimum_os_versions(repository_ctx, pkg_info):
     """Reads the effective minimum OS versions of this package's dependencies.

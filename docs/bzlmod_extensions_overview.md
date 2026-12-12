@@ -26,6 +26,7 @@ swift_deps.bazel_target_set_select_string_list_dict(<a href="#swift_deps.bazel_t
 swift_deps.bazel_target_set_string(<a href="#swift_deps.bazel_target_set_string-attr">attr</a>, <a href="#swift_deps.bazel_target_set_string-target">target</a>, <a href="#swift_deps.bazel_target_set_string-value">value</a>)
 swift_deps.bazel_target_set_string_dict(<a href="#swift_deps.bazel_target_set_string_dict-attr">attr</a>, <a href="#swift_deps.bazel_target_set_string_dict-target">target</a>, <a href="#swift_deps.bazel_target_set_string_dict-value">value</a>)
 swift_deps.bazel_target_set_string_list(<a href="#swift_deps.bazel_target_set_string_list-attr">attr</a>, <a href="#swift_deps.bazel_target_set_string_list-target">target</a>, <a href="#swift_deps.bazel_target_set_string_list-value">value</a>)
+swift_deps.configure_default_minimum_os(<a href="#swift_deps.configure_default_minimum_os-ios">ios</a>, <a href="#swift_deps.configure_default_minimum_os-macos">macos</a>, <a href="#swift_deps.configure_default_minimum_os-tvos">tvos</a>, <a href="#swift_deps.configure_default_minimum_os-visionos">visionos</a>, <a href="#swift_deps.configure_default_minimum_os-watchos">watchos</a>)
 swift_deps.configure_explicit_modules(<a href="#swift_deps.configure_explicit_modules-binary_target_deps">binary_target_deps</a>, <a href="#swift_deps.configure_explicit_modules-system_sdk_deps">system_sdk_deps</a>)
 swift_deps.configure_package(<a href="#swift_deps.configure_package-name">name</a>, <a href="#swift_deps.configure_package-binary_target_deps">binary_target_deps</a>, <a href="#swift_deps.configure_package-build_file">build_file</a>, <a href="#swift_deps.configure_package-header_symlinks">header_symlinks</a>, <a href="#swift_deps.configure_package-init_submodules">init_submodules</a>,
                              <a href="#swift_deps.configure_package-patch_args">patch_args</a>, <a href="#swift_deps.configure_package-patch_cmds">patch_cmds</a>, <a href="#swift_deps.configure_package-patch_cmds_win">patch_cmds_win</a>, <a href="#swift_deps.configure_package-patch_tool">patch_tool</a>, <a href="#swift_deps.configure_package-patches">patches</a>,
@@ -243,6 +244,24 @@ There is no allowlist of attribute names. An attribute that the generated rule d
 | <a id="swift_deps.bazel_target_set_string_list-attr"></a>attr |  The name of the attribute to modify, such as `copts`. The `name` attribute may not be modified.   | String | required |  |
 | <a id="swift_deps.bazel_target_set_string_list-target"></a>target |  A `string` naming a declaration in a generated repository, such as `@swiftpkg_foo//:Bar.rspm.__impl`. It looks like a label, but it is not resolved as one. The repository portion is the name of the generated repository as this ruleset named it (e.g. `swiftpkg_foo`), not an alias declared with `use_repo` and not Bazel's canonical repository name, so the `@@` prefix is rejected. Every generated declaration lives in the root package of its repository, so the value must be of the form `@repo_name//:target_name`.   | String | required |  |
 | <a id="swift_deps.bazel_target_set_string_list-value"></a>value |  The replacement value as a `list` of `string` values. An empty `list` is allowed and clears the attribute.<br><br>The values are written into the generated `BUILD.bazel` file verbatim. Label values are not remapped, so a value such as `//:my_lib` resolves inside the generated repository, not your root module. Use `@@//:my_lib` to name a target in the main repository.   | List of strings | required |  |
+
+<a id="swift_deps.configure_default_minimum_os"></a>
+
+### configure_default_minimum_os
+
+Root-only minimum OS versions for Swift packages that don't declare a platform in their manifest.
+
+By default such a package builds at the selected Xcode SDK's minimum deployment target (read from its `SDKSettings.json`), or at SwiftPM's oldest supported version (e.g. macOS 10.13) on hosts without Xcode or when the SDK can't be read. Either can still be far below your app's deployment target, and objects built for different deployment targets can define the same weak symbol differently, which the linker can mix (https://github.com/swiftlang/swift/issues/95296). Setting a platform here to your app's minimum OS builds those packages at it instead. Packages that depend on them are raised to match, as SwiftPM does. Versions a package declares are unchanged (never below SwiftPM's oldest supported version).
+
+**Attributes**
+
+| Name  | Description | Type | Mandatory | Default |
+| :------------- | :------------- | :------------- | :------------- | :------------- |
+| <a id="swift_deps.configure_default_minimum_os-ios"></a>ios |  The iOS minimum OS version for packages that don't declare the platform. When unset, the selected Xcode SDK's minimum deployment target is used, or SwiftPM's oldest supported version without Xcode.   | String | optional |  `""`  |
+| <a id="swift_deps.configure_default_minimum_os-macos"></a>macos |  The macOS minimum OS version for packages that don't declare the platform. When unset, the selected Xcode SDK's minimum deployment target is used, or SwiftPM's oldest supported version without Xcode.   | String | optional |  `""`  |
+| <a id="swift_deps.configure_default_minimum_os-tvos"></a>tvos |  The tvOS minimum OS version for packages that don't declare the platform. When unset, the selected Xcode SDK's minimum deployment target is used, or SwiftPM's oldest supported version without Xcode.   | String | optional |  `""`  |
+| <a id="swift_deps.configure_default_minimum_os-visionos"></a>visionos |  The visionOS minimum OS version for packages that don't declare the platform. When unset, the selected Xcode SDK's minimum deployment target is used, or SwiftPM's oldest supported version without Xcode.   | String | optional |  `""`  |
+| <a id="swift_deps.configure_default_minimum_os-watchos"></a>watchos |  The watchOS minimum OS version for packages that don't declare the platform. When unset, the selected Xcode SDK's minimum deployment target is used, or SwiftPM's oldest supported version without Xcode.   | String | optional |  `""`  |
 
 <a id="swift_deps.configure_explicit_modules"></a>
 
