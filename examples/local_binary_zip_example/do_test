@@ -12,8 +12,5 @@ bazel="${BIT_BAZEL_BINARY:-bazel}"
 "${bazel}" run //:tidy
 
 # Needs Swift 6.3+: older `swift package describe` fails on the .zip.
-"${bazel}" fetch @swiftpkg_mybin//:MyBin.rspm
-"${bazel}" fetch @swiftpkg_mybin//:MyWrapper.rspm
-
-# Ensure that all build targets pass
-"${bazel}" build //...
+# Build and test the targets that link the framework from MyBin.zip.
+"${bazel}" test //...
