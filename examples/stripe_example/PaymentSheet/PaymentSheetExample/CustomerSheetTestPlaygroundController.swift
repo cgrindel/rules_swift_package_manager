@@ -62,11 +62,6 @@ class CustomerSheetTestPlaygroundController: ObservableObject {
         load()
     }
 
-    func didTapSetToUnsupported() {
-        CustomerPaymentOption.setDefaultPaymentMethod(.link, forCustomer: settings.customerId)
-        load()
-    }
-
     func appearanceButtonTapped() {
         if #available(iOS 14.0, *) {
             let vc = UIHostingController(rootView: AppearancePlaygroundView(appearance: appearance, doneAction: { updatedAppearance in
