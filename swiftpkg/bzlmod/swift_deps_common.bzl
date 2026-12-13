@@ -6,6 +6,7 @@ live here to avoid a load cycle.
 
 load("@bazel_skylib//lib:paths.bzl", "paths")
 load("//swiftpkg/internal:bazel_repo_names.bzl", "bazel_repo_names")
+load("//swiftpkg/internal:header_symlinks.bzl", "header_symlinks")
 load("//swiftpkg/internal:slices.bzl", "slices")
 
 # MARK: - Package repos
@@ -166,6 +167,9 @@ def _pkg_repo_kwargs(
         name = name,
         bazel_package_name = name,
         build_file = build_file,
+        header_symlinks = (
+            config_pkg.header_symlinks if config_pkg else header_symlinks.modes.warn
+        ),
         target_deps = target_deps,
         module_aliases = module_aliases,
         dep_module_aliases = dep_module_aliases,
@@ -212,6 +216,11 @@ in the lock file and will not be portable across machines.\
         kwargs.update(
             id = dep.registry.pin.identity,
             make_files_read_only = make_files_read_only,
+            patch_args = config_pkg.patch_args if config_pkg else None,
+            patch_cmds = config_pkg.patch_cmds if config_pkg else None,
+            patch_cmds_win = config_pkg.patch_cmds_win if config_pkg else None,
+            patch_tool = config_pkg.patch_tool if config_pkg else None,
+            patches = config_pkg.patches if config_pkg else None,
             version = dep.registry.pin.state.version,
         )
         return struct(kind = "registry", kwargs = kwargs)

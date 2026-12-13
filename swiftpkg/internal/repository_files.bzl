@@ -43,7 +43,7 @@ def _find_license_files(repository_ctx):
         repository_ctx: A `repository_ctx` instance.
 
     Returns:
-        A `list` of path `string` values.
+        A sorted `list` of path `string` values.
     """
 
     find_args = [
@@ -116,7 +116,7 @@ def _list_files_under(
             live from the starting path.
 
     Returns:
-        A `list` of path `string` values.
+        A sorted `list` of path `string` values.
     """
 
     # Follow symlinks and report on the actual files.
@@ -171,7 +171,7 @@ def _list_directories_under(
             excluded from the result.
 
     Returns:
-        A `list` of path `string` values.
+        A sorted `list` of path `string` values.
     """
 
     # Follow symlinks and report on the actual directories.
@@ -210,6 +210,39 @@ def _list_directories_under(
         remove_find_path = True,
     )
 
+def _list_symlinks_under(repository_ctx, path, prune_names = [".build", ".git"]):
+    """Retrieves the symlinks under the specified path without following them.
+
+    Args:
+        repository_ctx: A `repository_ctx` instance.
+        path: A path `string` value.
+        prune_names: Optional. A `list` of directory names that are not
+            searched.
+
+    Returns:
+        A sorted `list` of symlink paths relative to `path`.
+    """
+
+    # Follow `path` itself if it is a symlink, but nothing beneath it.
+    find_args = [_find(repository_ctx), "-H", path]
+    if prune_names:
+        find_args.append("(")
+        for idx, name in enumerate(prune_names):
+            if idx > 0:
+                find_args.append("-o")
+            find_args.extend(["-name", name])
+        find_args.extend([")", "-prune", "-o"])
+    find_args.extend(["-type", "l", "-print"])
+    exec_result = repository_ctx.execute(find_args, quiet = True)
+    if exec_result.return_code != 0:
+        fail("Failed to list symlinks under %s. stderr:\n%s" % (path, exec_result.stderr))
+    prefix = path.rstrip("/") + "/"
+    return sorted([
+        p.removeprefix(prefix)
+        for p in exec_result.stdout.splitlines()
+        if p
+    ])
+
 def _process_find_results(raw_output, find_path, exclude_paths = [], remove_find_path = False):
     path_list = raw_output.splitlines()
 
@@ -219,7 +252,9 @@ def _process_find_results(raw_output, find_path, exclude_paths = [], remove_find
 
     # The starting path will be prefixed to the results. If the starting path is dot (.),
     # the prefix for the results will be `./`. We will remove it before returning the results.
-    path_list = [p.removeprefix("./") for p in path_list]
+    # Sort the results, because find reports them in filesystem order, which
+    # differs between hosts (e.g., APFS and ext4).
+    path_list = sorted([p.removeprefix("./") for p in path_list])
     return _exclude_paths(find_path, path_list, exclude_paths)
 
 def _exclude_paths(find_path, path_list, exclude_paths):
@@ -422,6 +457,7 @@ repository_files = struct(
     is_directory = _is_directory,
     list_directories_under = _list_directories_under,
     list_files_under = _list_files_under,
+    list_symlinks_under = _list_symlinks_under,
     path_exists = _path_exists,
     read_bytes = _read_bytes,
     # Exposed for testing purposes only.
