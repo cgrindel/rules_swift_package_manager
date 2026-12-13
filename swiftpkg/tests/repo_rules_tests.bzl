@@ -327,24 +327,34 @@ def _artifact_infos_from_path_local_zip_test(ctx):
     """a local .zip file is extracted and searched for an XCFramework"""
     env = unittest.begin(ctx)
 
-    extract_calls = []
-    repository_ctx = _new_xcframework_stub(
-        root = "_rspm_local_bin_MyBin",
-        zip_path = "MyBin.zip",
-        is_dir = False,
-        extract_calls = extract_calls,
-    )
-    result = repo_rules.artifact_infos_from_path(repository_ctx, "MyBin.zip")
-
-    exp_calls = [
-        struct(archive = "MyBin.zip", output = "_rspm_local_bin_MyBin"),
+    # The extract dir mirrors the archive's relative path, so archives that
+    # share a basename in different directories do not collide.
+    tests = [
+        struct(zip_path = "MyBin.zip", exp_root = "_rspm_local_bin/MyBin"),
+        struct(zip_path = "A/MyBin.zip", exp_root = "_rspm_local_bin/A/MyBin"),
+        struct(zip_path = "B/MyBin.zip", exp_root = "_rspm_local_bin/B/MyBin"),
     ]
-    asserts.equals(env, exp_calls, extract_calls)
-    asserts.equals(
-        env,
-        ["_rspm_local_bin_MyBin/MyBin.xcframework"],
-        [info.path for info in result],
-    )
+    for t in tests:
+        extract_calls = []
+        repository_ctx = _new_xcframework_stub(
+            root = t.exp_root,
+            zip_path = t.zip_path,
+            is_dir = False,
+            extract_calls = extract_calls,
+        )
+        result = repo_rules.artifact_infos_from_path(
+            repository_ctx,
+            t.zip_path,
+        )
+
+        exp_calls = [struct(archive = t.zip_path, output = t.exp_root)]
+        asserts.equals(env, exp_calls, extract_calls, t.zip_path)
+        asserts.equals(
+            env,
+            [t.exp_root + "/MyBin.xcframework"],
+            [info.path for info in result],
+            t.zip_path,
+        )
 
     return unittest.end(env)
 

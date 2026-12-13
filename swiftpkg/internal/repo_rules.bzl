@@ -283,7 +283,13 @@ def _artifact_infos_from_path(repository_ctx, path):
     elif (path.endswith(".zip") and
           not repository_files.is_directory(repository_ctx, path)):
         # Downloaded artifacts are already extracted into a `*.zip` directory.
-        extract_dir = "_rspm_local_bin_" + paths.basename(path)[:-4]
+        # Mirror the archive's relative path under the extract root so that
+        # archives with the same basename in different directories do not
+        # collide.
+        extract_dir = paths.join(
+            "_rspm_local_bin",
+            paths.normalize(path)[:-len(".zip")],
+        )
         repository_ctx.extract(archive = path, output = extract_dir)
         xcframework_dirs = repository_files.list_directories_under(
             repository_ctx,
