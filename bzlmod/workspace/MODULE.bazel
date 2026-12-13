@@ -54,7 +54,7 @@ swift_deps.configure_explicit_modules(
     system_sdk_deps = True,
 )
 swift_deps.configure_package(
-    name = "swift-log",
+    name = "swift-argument-parser",
     binary_target_deps = "on",
     system_sdk_deps = "off",
 )
@@ -68,5 +68,4 @@ use_repo(
     "swift_deps_info",
     "swift_package",
     "swiftpkg_swift_argument_parser",
-    "swiftpkg_swift_log",
 )
