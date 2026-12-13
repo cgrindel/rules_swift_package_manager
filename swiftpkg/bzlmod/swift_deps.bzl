@@ -612,7 +612,9 @@ def _read_sdk_minimum_os(repository_ctx):
         return {}
 
     env = repo_rules.get_exec_env(repository_ctx)
-    repository_ctx.watch(env.get("DEVELOPER_DIR") or "/var/db/xcode_select_link")
+    repository_ctx.watch(
+        env.get("DEVELOPER_DIR") or "/var/db/xcode_select_link",
+    )
 
     versions = {}
     for platform, config in minimum_os_platforms.by_platform().items():
@@ -624,15 +626,22 @@ def _read_sdk_minimum_os(repository_ctx):
         if sdk.return_code != 0 or not sdk.stdout.strip():
             continue
 
-        settings_path = repository_ctx.path(sdk.stdout.strip()).get_child("SDKSettings.json")
+        settings_path = repository_ctx.path(sdk.stdout.strip()).get_child(
+            "SDKSettings.json",
+        )
         repository_ctx.watch(settings_path)
         if not settings_path.exists:
             continue
-        settings = json.decode(repository_ctx.read(settings_path), default = None)
+        settings = json.decode(
+            repository_ctx.read(settings_path),
+            default = None,
+        )
         if type(settings) != "dict":
             continue
         target = settings.get("SupportedTargets", {}).get(config.sdk_name, {})
-        minimum = target.get("MinimumDeploymentTarget") if type(target) == "dict" else None
+        minimum = None
+        if type(target) == "dict":
+            minimum = target.get("MinimumDeploymentTarget")
         if minimum:
             versions[platform] = minimum
     return versions

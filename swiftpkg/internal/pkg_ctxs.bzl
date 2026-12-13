@@ -154,7 +154,7 @@ def _referenced_dependency_identities(pkg_info):
     return sorted(identities.keys())
 
 def _read_sdk_minimum_os(repository_ctx):
-    """Reads the SDK minimum deployment targets the `swift_deps` extension found.
+    """Reads the SDK minimum deployment targets that `swift_deps` found.
 
     Args:
         repository_ctx: A `repository_ctx`.

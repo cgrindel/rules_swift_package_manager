@@ -73,7 +73,12 @@ def _version_tuple(value):
     components = _version_string(value).split(".") + ["0", "0", "0"]
     return tuple([int(x if x.isdigit() else "0") for x in components[0:3]])
 
-def _import_error(target_name, platform_type, importer_minimum_os, imported_minimum_os, defaulted = False):
+def _import_error(
+        target_name,
+        platform_type,
+        importer_minimum_os,
+        imported_minimum_os,
+        defaulted = False):
     importer_minimum_os = _version_string(importer_minimum_os)
     if not importer_minimum_os:
         return None
@@ -91,7 +96,8 @@ is being imported from a target configured for {platform_type} \
 {imported_minimum_os} is the default for undeclared platforms (the SDK's \
 minimum, or swift_deps.configure_default_minimum_os), and every target that \
 imports it has to be at least that. Lower the default to the lowest importing \
-target's minimum, e.g. swift_deps.configure_default_minimum_os({platform_type} = \
+target's minimum, e.g. \
+swift_deps.configure_default_minimum_os({platform_type} = \
 "{importer_minimum_os}"), or raise the importing target's minimum OS to \
 {imported_minimum_os} or later.\
 """.format(

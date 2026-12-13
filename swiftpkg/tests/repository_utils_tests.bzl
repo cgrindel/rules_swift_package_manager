@@ -208,8 +208,16 @@ def _exec_spm_command_sdkroot_test(ctx):
         ["swift", "package", "describe"],
         env = {"DEVELOPER_DIR": "/selected-xcode", "SDKROOT": "/sdk"},
     )
-    asserts.equals(env, ["xcrun", "swift", "package", "describe"], calls[0].args)
-    asserts.equals(env, {"DEVELOPER_DIR": "/selected-xcode", "SDKROOT": ""}, calls[0].environment)
+    asserts.equals(
+        env,
+        ["xcrun", "swift", "package", "describe"],
+        calls[0].args,
+    )
+    asserts.equals(
+        env,
+        {"DEVELOPER_DIR": "/selected-xcode", "SDKROOT": ""},
+        calls[0].environment,
+    )
 
     calls, linux_ctx = _spm_ctx("linux", "")
     repository_utils.exec_spm_command(linux_ctx, ["swift", "package", "describe"], env = {"SDKROOT": "/sdk"})

@@ -172,7 +172,8 @@ minimum_os_root = rule(
             doc = "Wrapped package targets imported by this target.",
         ),
         "macos_minimum_os": attr.string(
-            doc = "The macOS minimum this target is built for, like a root at its own minimum.",
+            doc = ("The macOS minimum this target is built for, like a root " +
+                   "at its own minimum."),
             mandatory = True,
         ),
         "_allowlist_function_transition": attr.label(

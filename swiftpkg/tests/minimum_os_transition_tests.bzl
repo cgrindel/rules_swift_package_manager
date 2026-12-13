@@ -216,7 +216,15 @@ def _defaulted_import_error_says_how_to_fix_it_test(ctx):
 
     asserts.equals(
         env,
-        "The target 'SwiftProtobuf.rspm' requires macos 15.0, but is being imported from a target configured for macos 13.0. Its package doesn't declare macos, so 15.0 is the default for undeclared platforms (the SDK's minimum, or swift_deps.configure_default_minimum_os), and every target that imports it has to be at least that. Lower the default to the lowest importing target's minimum, e.g. swift_deps.configure_default_minimum_os(macos = \"13.0\"), or raise the importing target's minimum OS to 15.0 or later.",
+        "The target 'SwiftProtobuf.rspm' requires macos 15.0, but is being " +
+        "imported from a target configured for macos 13.0. Its package " +
+        "doesn't declare macos, so 15.0 is the default for undeclared " +
+        "platforms (the SDK's minimum, or " +
+        "swift_deps.configure_default_minimum_os), and every target that " +
+        "imports it has to be at least that. Lower the default to the " +
+        "lowest importing target's minimum, e.g. " +
+        "swift_deps.configure_default_minimum_os(macos = \"13.0\"), or " +
+        "raise the importing target's minimum OS to 15.0 or later.",
         minimum_os_transition.import_error(
             target_name = "SwiftProtobuf.rspm",
             platform_type = "macos",
@@ -237,7 +245,9 @@ def _defaulted_import_error_says_how_to_fix_it_test(ctx):
 
     return unittest.end(env)
 
-defaulted_import_error_says_how_to_fix_it_test = unittest.make(_defaulted_import_error_says_how_to_fix_it_test)
+defaulted_import_error_says_how_to_fix_it_test = unittest.make(
+    _defaulted_import_error_says_how_to_fix_it_test,
+)
 
 def minimum_os_transition_test_suite():
     return unittest.suite(

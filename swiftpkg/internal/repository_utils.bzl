@@ -26,8 +26,12 @@ def _is_windows(repository_ctx):
     """
     return repository_ctx.os.name.lower().startswith("windows")
 
-def _exec_toolchain_command(repository_ctx, arguments, env = {}, working_directory = ""):
-    """Runs a toolchain command through xcrun on macOS or directly on other hosts.
+def _exec_toolchain_command(
+        repository_ctx,
+        arguments,
+        env = {},
+        working_directory = ""):
+    """Runs a toolchain command through xcrun on macOS or directly elsewhere.
 
     Args:
         repository_ctx: The repository or module context running the command.
@@ -41,7 +45,16 @@ def _exec_toolchain_command(repository_ctx, arguments, env = {}, working_directo
     exec_args = ["xcrun"] if _is_macos(repository_ctx) else []
     exec_args.extend(arguments)
 
-    exec_env = env if _is_windows(repository_ctx) else dicts.add(env, {"SDKROOT": ""})
+    # It is critical that toolchain commands execute using the host's default
+    # SDK. This is typically MacOS.  If the SDKROOT is set to iOS for example,
+    # an SPM command will fail because it cannot compile the package manifest.
+    # Example: rules_xcodeproj sets the SDKROOT before executing
+    # generate_bazel_dependencies.sh.
+    # On Windows, Swift finds its SDK through SDKROOT.
+    exec_env = env if _is_windows(repository_ctx) else dicts.add(
+        env,
+        {"SDKROOT": ""},
+    )
     result = repository_ctx.execute(
         exec_args,
         environment = exec_env,

@@ -431,7 +431,10 @@ def _for_targets_respects_dependency_platform_conditions_test(ctx):
 
 for_targets_respects_dependency_platform_conditions_test = unittest.make(_for_targets_respects_dependency_platform_conditions_test)
 
-_SHARED = pkginfos.new_dependency(identity = "swift-shared", name = "swift-shared")
+_SHARED = pkginfos.new_dependency(
+    identity = "swift-shared",
+    name = "swift-shared",
+)
 
 def _by_platform_uses_default_for_undeclared_platforms_test(ctx):
     env = unittest.begin(ctx)
@@ -450,7 +453,9 @@ def _by_platform_uses_default_for_undeclared_platforms_test(ctx):
 
     return unittest.end(env)
 
-by_platform_uses_default_for_undeclared_platforms_test = unittest.make(_by_platform_uses_default_for_undeclared_platforms_test)
+by_platform_uses_default_for_undeclared_platforms_test = unittest.make(
+    _by_platform_uses_default_for_undeclared_platforms_test,
+)
 
 def _for_targets_shares_one_default_across_importers_test(ctx):
     env = unittest.begin(ctx)
@@ -479,32 +484,48 @@ def _for_targets_shares_one_default_across_importers_test(ctx):
                 dependencies = [_SHARED],
                 platforms = [_macos(macos)],
                 products = [struct(name = name, targets = [name])],
-                targets = [_target(name, [_product_dep("Shared", "swift-shared")])],
+                targets = [
+                    _target(name, [_product_dep("Shared", "swift-shared")]),
+                ],
             ),
             {"swift-shared": shared},
             defaults = defaults,
         )
 
-    asserts.equals(env, "15.0", _importer("Low", "12.0").targets["Low"]["macos"])
-    asserts.equals(env, "16.0", _importer("High", "16.0").targets["High"]["macos"])
+    asserts.equals(
+        env,
+        "15.0",
+        _importer("Low", "12.0").targets["Low"]["macos"],
+    )
+    asserts.equals(
+        env,
+        "16.0",
+        _importer("High", "16.0").targets["High"]["macos"],
+    )
 
     return unittest.end(env)
 
-for_targets_shares_one_default_across_importers_test = unittest.make(_for_targets_shares_one_default_across_importers_test)
+for_targets_shares_one_default_across_importers_test = unittest.make(
+    _for_targets_shares_one_default_across_importers_test,
+)
 
 def _validate_defaults_test(ctx):
     env = unittest.begin(ctx)
 
     asserts.equals(env, None, minimum_os_versions.validate_defaults({}))
-    asserts.equals(env, None, minimum_os_versions.validate_defaults({"ios": "12.0", "macos": "15.0"}))
+    asserts.equals(env, None, minimum_os_versions.validate_defaults(
+        {"ios": "12.0", "macos": "15.0"},
+    ))
     asserts.equals(
         env,
-        "The macos minimum OS default 10.12 is below SwiftPM's oldest supported version, 10.13.",
+        "The macos minimum OS default 10.12 is below SwiftPM's oldest " +
+        "supported version, 10.13.",
         minimum_os_versions.validate_defaults({"macos": "10.12"}),
     )
     asserts.equals(
         env,
-        "Unknown platform 'linux' in the minimum OS defaults; expected one of: ios, macos, tvos, visionos, watchos.",
+        "Unknown platform 'linux' in the minimum OS defaults; expected one " +
+        "of: ios, macos, tvos, visionos, watchos.",
         minimum_os_versions.validate_defaults({"linux": "1.0"}),
     )
 
@@ -569,7 +590,9 @@ def _transition_attrs_marks_defaulted_platforms_test(ctx):
             dependencies = [_SHARED],
             platforms = [_macos("13.0")],
             products = [struct(name = "Isomer", targets = ["Isomer"])],
-            targets = [_target("Isomer", [_product_dep("Shared", "swift-shared")])],
+            targets = [
+                _target("Isomer", [_product_dep("Shared", "swift-shared")]),
+            ],
         ),
         {"swift-shared": minimum_os_versions.new_exported(protobuf)},
         defaults = defaults,
@@ -591,12 +614,17 @@ def _transition_attrs_marks_defaulted_platforms_test(ctx):
         products = [],
         targets = [_target("Isomer")],
     ))
-    attrs = minimum_os_versions.transition_attrs(plain.targets["Isomer"], plain.floor.targets["Isomer"])
+    attrs = minimum_os_versions.transition_attrs(
+        plain.targets["Isomer"],
+        plain.floor.targets["Isomer"],
+    )
     asserts.false(env, "defaulted_minimum_os" in attrs)
 
     return unittest.end(env)
 
-transition_attrs_marks_defaulted_platforms_test = unittest.make(_transition_attrs_marks_defaulted_platforms_test)
+transition_attrs_marks_defaulted_platforms_test = unittest.make(
+    _transition_attrs_marks_defaulted_platforms_test,
+)
 
 def minimum_os_versions_test_suite():
     return unittest.suite(

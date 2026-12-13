@@ -4,7 +4,16 @@ load("@cgrindel_bazel_starlib//bzlformat:defs.bzl", "bzlformat_pkg")
 load("@rules_cc//cc:cc_library.bzl", "cc_library")
 load("//swiftpkg/internal:minimum_os_transition.bzl", "spm_minimum_os_binary", "spm_minimum_os_target")
 load(":provider_surface_tests.bzl", "provider_surface_test_suite")
-load(":test_fixtures.bzl", "apple_framework_import_provider_target", "executable_provider_target", "minimum_os_probe", "minimum_os_root", "spm_provider_consumer", "stub_toolchain", "swift_c_provider_target")
+load(
+    ":test_fixtures.bzl",
+    "apple_framework_import_provider_target",
+    "executable_provider_target",
+    "minimum_os_probe",
+    "minimum_os_root",
+    "spm_provider_consumer",
+    "stub_toolchain",
+    "swift_c_provider_target",
+)
 load(":transitive_floor_tests.bzl", "transitive_floor_test_suite")
 
 bzlformat_pkg(name = "bzlformat")
