@@ -74,10 +74,10 @@ def _shared_dependency_builds_in_one_configuration_test_impl(ctx):
     # not by whoever imports it, so both importers reach the same
     # configuration of it: one probe file, not one per importer.
     asserts.equals(env, [
-        "high_importer_actual.min-os-16.0.txt",
-        "low_importer_actual.min-os-15.0.txt",
-        "shared_actual.min-os-15.0.txt",
-        "two_importers.min-os-16.0.txt",
+        "high_importer_actual.min-os-13.0.txt",
+        "low_importer_actual.min-os-12.0.txt",
+        "shared_actual.min-os-12.0.txt",
+        "two_importers.min-os-13.0.txt",
     ], _probe_basenames(target))
 
     return analysistest.end(env)
@@ -86,8 +86,8 @@ shared_dependency_builds_in_one_configuration_test = analysistest.make(
     _shared_dependency_builds_in_one_configuration_test_impl,
     config_settings = {
         _APPLE_PLATFORM_TYPE_OPTION: "macos",
-        _MACOS_MINIMUM_OS_OPTION: "16.0",
-        _MINIMUM_OS_VERSION_OPTION: "16.0",
+        _MACOS_MINIMUM_OS_OPTION: "13.0",
+        _MINIMUM_OS_VERSION_OPTION: "13.0",
     },
 )
 
