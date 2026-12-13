@@ -29,9 +29,9 @@ def _by_platform(pkg_info, dep_versions = []):
 
     SwiftPM compiles a module against the highest deployment target found
     among the declaring package and the packages it depends on. Mirror that by
-    starting from the declared (or fallback) versions and raising each platform
-    to the highest version required by any dependency. A version is never
-    lowered.
+    starting from the higher of the declared version and the fallback (the
+    oldest supported version) and raising each platform to the highest version
+    required by any dependency. A version is never lowered.
 
     Args:
         pkg_info: A `struct` as returned by `pkginfos.new`.
@@ -49,7 +49,9 @@ def _by_platform(pkg_info, dep_versions = []):
 
     for platform in pkg_info.platforms:
         if platform.name in _MINIMUM_OS_CONFIG_BY_PLATFORM:
-            versions[platform.name] = platform.version
+            # Like Xcode, never go below the oldest supported version.
+            if _is_higher(platform.version, versions[platform.name]):
+                versions[platform.name] = platform.version
 
     for dep in dep_versions:
         for platform_name, version in dep.items():
