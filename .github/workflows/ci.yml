@@ -9,6 +9,7 @@ name: Continuous Integration
   pull_request:
     branches:
       - main
+      - v2
       - cgrindel/hermetic_repo_rule
       - cgrindel/v2_*
   merge_group: {}
@@ -104,6 +105,8 @@ jobs:
           - test: '@@//examples:swift_parsing_example_test_bazel_.bazelversion'
             runner: xcode-27
           - test: '@@//examples:symlink_example_test_bazel_.bazelversion'
+            runner: xcode-27
+          - test: '@@//examples:symlinked_header_example_test_bazel_.bazelversion'
             runner: xcode-27
           - test: '@@//examples:tca_example_test_bazel_.bazelversion'
             runner: xcode-27
