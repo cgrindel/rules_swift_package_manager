@@ -28,6 +28,17 @@
           "automatic"
         ]
       }
+    },
+    {
+      "name" : "ExcludedFiles",
+      "targets" : [
+        "ExcludedFiles"
+      ],
+      "type" : {
+        "library" : [
+          "automatic"
+        ]
+      }
     }
   ],
   "targets" : [
@@ -79,6 +90,19 @@
         "NameProvider.swift",
         "NamedGreeting.swift",
         "WithName.swift"
+      ],
+      "type" : "library"
+    },
+    {
+      "c99name" : "ExcludedFiles",
+      "module_type" : "ClangTarget",
+      "name" : "ExcludedFiles",
+      "path" : "Sources/ExcludedFiles",
+      "product_memberships" : [
+        "ExcludedFiles"
+      ],
+      "sources" : [
+        "excluded_files.c"
       ],
       "type" : "library"
     }

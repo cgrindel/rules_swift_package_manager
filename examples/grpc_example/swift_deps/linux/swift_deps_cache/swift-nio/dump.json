@@ -374,7 +374,7 @@
         }
       ],
       "exclude" : [
-
+        "CMakeLists.txt"
       ],
       "name" : "NIOCore",
       "packageAccess" : true,
@@ -406,7 +406,7 @@
 
       ],
       "exclude" : [
-
+        "CMakeLists.txt"
       ],
       "name" : "_NIODataStructures",
       "packageAccess" : true,
@@ -438,7 +438,7 @@
 
       ],
       "exclude" : [
-
+        "CMakeLists.txt"
       ],
       "name" : "_NIOBase64",
       "packageAccess" : true,
@@ -503,7 +503,7 @@
         }
       ],
       "exclude" : [
-
+        "CMakeLists.txt"
       ],
       "name" : "NIOEmbedded",
       "packageAccess" : true,
@@ -590,6 +590,7 @@
         }
       ],
       "exclude" : [
+        "CMakeLists.txt",
         "PrivacyInfo.xcprivacy"
       ],
       "name" : "NIOPosix",
@@ -639,7 +640,7 @@
         }
       ],
       "exclude" : [
-
+        "CMakeLists.txt"
       ],
       "name" : "NIO",
       "packageAccess" : true,
@@ -691,7 +692,7 @@
         }
       ],
       "exclude" : [
-
+        "CMakeLists.txt"
       ],
       "name" : "_NIOConcurrency",
       "packageAccess" : true,
@@ -728,7 +729,7 @@
         }
       ],
       "exclude" : [
-
+        "CMakeLists.txt"
       ],
       "name" : "NIOFoundationEssentialsCompat",
       "packageAccess" : true,
@@ -780,7 +781,7 @@
         }
       ],
       "exclude" : [
-
+        "CMakeLists.txt"
       ],
       "name" : "NIOFoundationCompat",
       "packageAccess" : true,
@@ -812,7 +813,7 @@
 
       ],
       "exclude" : [
-
+        "CMakeLists.txt"
       ],
       "name" : "CNIOAtomics",
       "packageAccess" : true,
@@ -844,7 +845,7 @@
 
       ],
       "exclude" : [
-
+        "CMakeLists.txt"
       ],
       "name" : "CNIOPosix",
       "packageAccess" : true,
@@ -876,7 +877,7 @@
 
       ],
       "exclude" : [
-
+        "CMakeLists.txt"
       ],
       "name" : "CNIOSHA1",
       "packageAccess" : true,
@@ -900,7 +901,7 @@
 
       ],
       "exclude" : [
-
+        "CMakeLists.txt"
       ],
       "name" : "CNIOOpenBSD",
       "packageAccess" : true,
@@ -924,7 +925,7 @@
 
       ],
       "exclude" : [
-
+        "CMakeLists.txt"
       ],
       "name" : "CNIOFreeBSD",
       "packageAccess" : true,
@@ -948,7 +949,7 @@
 
       ],
       "exclude" : [
-
+        "CMakeLists.txt"
       ],
       "name" : "CNIOLinux",
       "packageAccess" : true,
@@ -980,7 +981,7 @@
 
       ],
       "exclude" : [
-
+        "CMakeLists.txt"
       ],
       "name" : "CNIODarwin",
       "packageAccess" : true,
@@ -1012,7 +1013,7 @@
 
       ],
       "exclude" : [
-
+        "CMakeLists.txt"
       ],
       "name" : "CNIOWindows",
       "packageAccess" : true,
@@ -1036,7 +1037,7 @@
 
       ],
       "exclude" : [
-
+        "CMakeLists.txt"
       ],
       "name" : "CNIOWASI",
       "packageAccess" : true,
@@ -1065,7 +1066,7 @@
         }
       ],
       "exclude" : [
-
+        "CMakeLists.txt"
       ],
       "name" : "NIOConcurrencyHelpers",
       "packageAccess" : true,
@@ -1137,7 +1138,7 @@
         }
       ],
       "exclude" : [
-
+        "CMakeLists.txt"
       ],
       "name" : "NIOHTTP1",
       "packageAccess" : true,
@@ -1207,7 +1208,7 @@
         }
       ],
       "exclude" : [
-
+        "CMakeLists.txt"
       ],
       "name" : "NIOWebSocket",
       "packageAccess" : true,
@@ -1239,7 +1240,7 @@
 
       ],
       "exclude" : [
-
+        "CMakeLists.txt"
       ],
       "name" : "CNIOLLHTTP",
       "packageAccess" : true,
@@ -1307,7 +1308,7 @@
         }
       ],
       "exclude" : [
-
+        "CMakeLists.txt"
       ],
       "name" : "NIOTLS",
       "packageAccess" : true,
@@ -1370,7 +1371,7 @@
         }
       ],
       "exclude" : [
-
+        "CMakeLists.txt"
       ],
       "name" : "NIOTestUtils",
       "packageAccess" : true,
@@ -1455,6 +1456,7 @@
         }
       ],
       "exclude" : [
+        "CMakeLists.txt",
         "PrivacyInfo.xcprivacy"
       ],
       "name" : "NIOFS",
@@ -1513,7 +1515,7 @@
         }
       ],
       "exclude" : [
-
+        "CMakeLists.txt"
       ],
       "name" : "NIOFSFoundationCompat",
       "packageAccess" : true,
@@ -1599,6 +1601,7 @@
         }
       ],
       "exclude" : [
+        "CMakeLists.txt",
         "PrivacyInfo.xcprivacy"
       ],
       "name" : "_NIOFileSystem",
@@ -1657,7 +1660,7 @@
         }
       ],
       "exclude" : [
-
+        "CMakeLists.txt"
       ],
       "name" : "_NIOFileSystemFoundationCompat",
       "packageAccess" : true,
@@ -1695,7 +1698,7 @@
         }
       ],
       "exclude" : [
-
+        "CMakeLists.txt"
       ],
       "name" : "NIOFileSystem",
       "packageAccess" : true,

@@ -18,7 +18,7 @@
           "requirement" : {
             "range" : [
               {
-                "lowerBound" : "3.12.3",
+                "lowerBound" : "4.0.0",
                 "upperBound" : "6.0.0"
               }
             ]
@@ -115,7 +115,7 @@
         },
         {
           "product" : [
-            "_CryptoExtras",
+            "CryptoExtras",
             "swift-crypto",
             null,
             null
@@ -230,6 +230,14 @@
           }
         },
         {
+          "path" : "ML-DSA Vectors",
+          "rule" : {
+            "copy" : {
+
+            }
+          }
+        },
+        {
           "path" : "ca-certificates.crt",
           "rule" : {
             "copy" : {
@@ -305,7 +313,7 @@
     }
   ],
   "toolsVersion" : {
-    "_version" : "6.1.0"
+    "_version" : "6.2.0"
   },
   "traits" : [
 
