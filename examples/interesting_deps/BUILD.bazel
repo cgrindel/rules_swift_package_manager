@@ -60,6 +60,7 @@ swift_binary(
     visibility = ["//swift:__subpackages__"],
     deps = [
         "@swiftpkg_cocoalumberjack//:CocoaLumberjackSwiftLogBackend",
+        "@swiftpkg_env_gated//:EnvGated",
         "@swiftpkg_geoswift//:GEOSwift",
         "@swiftpkg_libwebp_xcode//:libwebp",
         "@swiftpkg_opencombine//:OpenCombine",

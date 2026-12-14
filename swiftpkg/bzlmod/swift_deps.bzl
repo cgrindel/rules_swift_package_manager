@@ -489,6 +489,7 @@ def _declare_pkgs_from_package(
                 dep_pkg_info = pkginfos.get(
                     module_ctx,
                     directory = dep.file_system.path,
+                    env = env,
                     debug_path = None,
                     cached_json_directory = dep_cached_json_directory,
                     resolved_pkg_map = None,
