@@ -654,6 +654,7 @@ def _config_pkg(name, patches = [], patch_args = [], publicly_expose_all_targets
     return struct(
         name = name,
         build_file = None,
+        header_symlinks = "warn",
         target_deps = {},
         init_submodules = False,
         recursive_init_submodules = True,

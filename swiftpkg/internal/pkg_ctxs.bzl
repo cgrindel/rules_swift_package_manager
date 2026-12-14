@@ -30,7 +30,8 @@ def _read(
         binary_target_deps = False,
         dump_manifest = None,
         desc_manifest = None,
-        source_directory = None):
+        source_directory = None,
+        header_symlinks = []):
     if dump_manifest != None and desc_manifest != None:
         # v2: the manifests come from the checked-in cache.
         pkg_info = pkginfos.new_from_manifests(
@@ -60,6 +61,7 @@ def _read(
         bazel_target_mods = bazel_target_mods,
         system_sdk_deps = system_sdk_deps,
         binary_target_deps = binary_target_deps,
+        header_symlinks = header_symlinks,
         dep_minimum_os_versions = _read_dep_minimum_os_versions(
             repository_ctx,
             pkg_info,
@@ -84,7 +86,8 @@ def _new(
         bazel_target_mods = "",
         dep_minimum_os_versions = {},
         system_sdk_deps = False,
-        binary_target_deps = False):
+        binary_target_deps = False,
+        header_symlinks = []):
     manual_target_deps.validate(pkg_info, target_deps)
 
     # A package's sources may import an aliased module under its original
@@ -111,6 +114,9 @@ def _new(
         bazel_target_mods = decoded_bazel_target_mods,
         system_sdk_deps = system_sdk_deps,
         binary_target_deps = binary_target_deps,
+        # Header symlinks removed from the repository, as `struct` values from
+        # `header_symlinks.new_link`. The BUILD file recreates them.
+        header_symlinks = header_symlinks,
         # Effective minimum OS versions per target, product and package. See
         # `minimum_os_versions.for_targets`.
         minimum_os_versions = minimum_os_versions.for_targets(

@@ -145,6 +145,7 @@
         "ConfigReaderTests/ConfigSnapshotReaderMethodTestsGet1.swift",
         "ConfigReaderTests/ConfigSnapshotReaderMethodTestsGet2.swift",
         "ConfigReaderTests/ConfigSnapshotReaderMethodTestsGet3.swift",
+        "ConfigReaderTests/DateConversionTests.swift",
         "ConfigReaderTests/IntegerRawRepresentableTests.swift",
         "ConfigSnapshotReaderTests.swift",
         "Deprecations.swift",

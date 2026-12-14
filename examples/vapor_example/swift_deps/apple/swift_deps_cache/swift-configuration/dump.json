@@ -381,6 +381,21 @@
             "ConfigurationTesting",
             null
           ]
+        },
+        {
+          "product" : [
+            "MetricsTestKit",
+            "swift-metrics",
+            null,
+            {
+              "platformNames" : [
+
+              ],
+              "traits" : [
+                "Reloading"
+              ]
+            }
+          ]
         }
       ],
       "exclude" : [

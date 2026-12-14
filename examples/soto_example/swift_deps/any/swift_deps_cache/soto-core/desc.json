@@ -122,7 +122,7 @@
       "requirement" : {
         "range" : [
           {
-            "lower_bound" : "1.0.2",
+            "lower_bound" : "1.1.1",
             "upper_bound" : "2.0.0"
           }
         ]
@@ -281,6 +281,7 @@
       "path" : "Tests/SotoSignerV4Tests",
       "sources" : [
         "AWSSignerTests.swift",
+        "PercentEncodeTests.swift",
         "SigV4aTests.swift"
       ],
       "target_dependencies" : [
@@ -306,6 +307,7 @@
       "sources" : [
         "HexEncoding.swift",
         "SigV4a.swift",
+        "String+percentEncode.swift",
         "credentials.swift",
         "exports.swift",
         "signer.swift"
@@ -387,6 +389,7 @@
         "Credential/ConfigFileLoaderTests.swift",
         "Credential/CredentialProcessProviderTests.swift",
         "Credential/CredentialProviderTests.swift",
+        "Credential/InstanceMetaDataEndpointTests.swift",
         "Credential/Login/DPoPTokenGeneratorTests.swift",
         "Credential/Login/LoginCredentialProviderTests.swift",
         "Credential/Login/LoginErrorHandlingTests.swift",
@@ -404,6 +407,7 @@
         "Doc/EnvironmentTests.swift",
         "Doc/RegionTests.swift",
         "EndpointDiscoveryTests.swift",
+        "HTTPDateFormatStyleTests.swift",
         "ISO8601Tests.swift",
         "LoggingTests.swift",
         "MiddlewareTests.swift",
@@ -507,7 +511,6 @@
         "HTTP/AWSHTTPBody.swift",
         "HTTP/AWSHTTPClient.swift",
         "HTTP/AWSHTTPRequest.swift",
-        "HTTP/AWSHTTPResponse+HAL.swift",
         "HTTP/AWSHTTPResponse.swift",
         "HTTP/AsyncHTTPClient.swift",
         "HTTP/S3SignedAsyncSequence.swift",
@@ -523,6 +526,7 @@
         "Middleware/Middleware/TreeHashMiddleware.swift",
         "Middleware/MiddlewareStack.swift",
         "RetryPolicy.swift",
+        "Utils/HTTPHeaderDateFormatStyle.swift",
         "Utils/UnsafeTransfer.swift",
         "Utils/base64.swift",
         "Utils/crc32.swift",

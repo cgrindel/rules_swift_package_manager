@@ -24,7 +24,7 @@
       "identity" : "grpc-swift-nio-transport",
       "requirement" : {
         "exact" : [
-          "2.13.1"
+          "2.13.3"
         ]
       },
       "type" : "sourceControl",
@@ -34,7 +34,7 @@
       "identity" : "swift-protobuf",
       "requirement" : {
         "exact" : [
-          "1.41.0"
+          "1.43.0"
         ]
       },
       "type" : "sourceControl",

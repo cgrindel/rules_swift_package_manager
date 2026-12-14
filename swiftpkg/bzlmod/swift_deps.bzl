@@ -4,6 +4,7 @@ load("@bazel_skylib//lib:dicts.bzl", "dicts")
 load("@bazel_skylib//lib:paths.bzl", "paths")
 load("//swiftpkg/internal:bazel_repo_names.bzl", "bazel_repo_names")
 load("//swiftpkg/internal:bazel_target_mods.bzl", "bazel_target_mods")
+load("//swiftpkg/internal:header_symlinks.bzl", "header_symlinks")
 load("//swiftpkg/internal:local_swift_package.bzl", "local_swift_package")
 load("//swiftpkg/internal:pkginfo_dependencies.bzl", "pkginfo_dependencies")
 load("//swiftpkg/internal:pkginfos.bzl", "pkginfos")
@@ -997,7 +998,7 @@ cross-package labels, and local labels that do not match package targets are \
 emitted unchanged.\
 """,
         ),
-    } | PATCH_ATTRS | TOOL_ATTRS | _inference_override_attrs,
+    } | PATCH_ATTRS | TOOL_ATTRS | header_symlinks.attrs | _inference_override_attrs,
     doc = "Used to add or override settings for a particular Swift package.",
 )
 

@@ -282,6 +282,7 @@
       ],
       "sources" : [
         "Arguments.swift",
+        "CodeClimateReporter.swift",
         "CommandLine.swift",
         "Declaration.swift",
         "DeclarationType.swift",

@@ -552,7 +552,8 @@ def _new_target_from_json_maps(
         product_memberships,
         pkg_path,
         collect_src_info,
-        enabled_traits = None):
+        enabled_traits = None,
+        hdr_dir_cache = None):
     if enabled_traits == None:
         enabled_traits = []
     target_name = dump_map["name"]
@@ -659,6 +660,7 @@ def _new_target_from_json_maps(
             public_hdrs_path = public_hdrs_path,
             exclude_paths = exclude_paths,
             other_hdr_srch_paths = other_hdr_srch_paths,
+            hdr_dir_cache = hdr_dir_cache,
         )
         if objc_files.has_objc_srcs(sources):
             objc_src_info = _new_objc_src_info_from_sources(
@@ -691,6 +693,7 @@ def _new_target_from_json_maps(
                 public_hdrs_path = public_hdrs_path,
                 exclude_paths = exclude_paths,
                 other_hdr_srch_paths = [],
+                hdr_dir_cache = hdr_dir_cache,
             )
 
     return _new_target(
@@ -928,6 +931,9 @@ def _new_from_parsed_json(
     enabled_traits = _enabled_traits_from_dump_manifest(dump_manifest)
 
     pkg_path = desc_manifest["path"]
+
+    # Targets of a package often share header search paths; list each once.
+    hdr_dir_cache = {}
     targets = []
     for target_map in dump_manifest["targets"]:
         tname = target_map["name"]
@@ -950,6 +956,7 @@ def _new_from_parsed_json(
             pkg_path = pkg_path,
             collect_src_info = collect_src_info,
             enabled_traits = enabled_traits,
+            hdr_dir_cache = hdr_dir_cache,
         )
         targets.append(target)
 
@@ -1486,13 +1493,6 @@ def _new_swift_src_info(
 
 # MARK: - Clang Source Info
 
-_FRAMEWORK_SRC_EXTS = [".c", ".cc", ".cpp", ".m", ".mm", ".h", ".hpp"]
-_HEADER_EXTS = [".h", ".hpp", ".hh", ".hxx", ".inc", ".inl", ".modulemap"]
-
-def _is_framework_src(path):
-    _root, ext = paths.split_extension(path)
-    return lists.contains(_FRAMEWORK_SRC_EXTS, ext)
-
 def _detect_frameworks_from_sources(repository_ctx, srcs):
     """Detect Apple frameworks from #include <Framework/Header.h> patterns in \
     C source files."""
@@ -1500,7 +1500,7 @@ def _detect_frameworks_from_sources(repository_ctx, srcs):
 
     for src in srcs:
         # Only scan C/C++/ObjC source and header files
-        if not _is_framework_src(src):
+        if not clang_files.is_framework_scan_file(src):
             continue
 
         # Read the file and look for framework includes
@@ -1531,6 +1531,35 @@ def _detect_frameworks_from_sources(repository_ctx, srcs):
 
     return sorted(sets.to_list(frameworks_set))
 
+def _hdr_paths_under(repository_ctx, abs_dir, pkg_path, cache = None):
+    """Returns header files under `abs_dir`, relative to `pkg_path`.
+
+    Returns an empty list if `abs_dir` does not exist.
+
+    Args:
+        repository_ctx: The repository context.
+        abs_dir: Absolute path to the directory to search.
+        pkg_path: Package root used to relativize the results.
+        cache: Optional `dict` shared across calls for the same package; avoids
+            repeated `test -e` and `find` processes for the same directory.
+
+    Returns:
+        A `list` of relative header paths, or an empty list.
+    """
+    key = (abs_dir, pkg_path)
+    if cache != None and key in cache:
+        return cache[key]
+    result = []
+    if repository_files.path_exists(repository_ctx, abs_dir):
+        result = [
+            clang_files.relativize(hp, pkg_path)
+            for hp in repository_files.list_files_under(repository_ctx, abs_dir)
+            if clang_files.is_hdr(hp)
+        ]
+    if cache != None:
+        cache[key] = result
+    return result
+
 def _new_clang_src_info_from_sources(
         repository_ctx,
         pkg_path,
@@ -1539,7 +1568,8 @@ def _new_clang_src_info_from_sources(
         source_paths,
         public_hdrs_path,
         exclude_paths,
-        other_hdr_srch_paths = []):
+        other_hdr_srch_paths = [],
+        hdr_dir_cache = None):
     # Absolute path to the target. This is typically used for filesystem
     # actions, not for values added to the cc_library or objc_library.
     abs_target_path = paths.normalize(
@@ -1596,6 +1626,7 @@ def _new_clang_src_info_from_sources(
 
     # Get a list of all of the source files
     all_srcs = []
+    excluded_textual_srcs = []
     for sp in src_paths:
         all_srcs.extend(repository_files.list_files_under(
             repository_ctx,
@@ -1622,9 +1653,30 @@ def _new_clang_src_info_from_sources(
                 ])
 
     # SPM's exclude list only excludes files from being compiled as sources,
-    # but headers in excluded directories are still available for inclusion.
-    # We need to find all header files in excluded directories and add them
-    # to all_srcs so they can be discovered and added to the BUILD file.
+    # but excluded files, whether listed individually or inside an excluded
+    # directory, can still be #included by other sources. Add the ones that
+    # can be #included (see `clang_files.is_includable_excluded_file`) to
+    # all_srcs so they can be discovered and added to the BUILD file.
+    # C-family source files are kept as textual headers: they are not
+    # compiled, but other sources may #include them. Excluded files outside
+    # of the target's source paths and public include directories are not
+    # part of the target, so they are ignored.
+    target_file_paths = src_paths + public_includes
+
+    def _is_target_file(f):
+        for tfp in target_file_paths:
+            if clang_files.is_under_path(f, tfp):
+                return True
+        return False
+
+    def _add_excluded_file(f):
+        if not _is_target_file(f):
+            return
+        if clang_files.is_includable_excluded_file(f):
+            all_srcs.append(f)
+        elif clang_files.is_c_family_src(f):
+            excluded_textual_srcs.append(f)
+
     for ep in exclude_paths:
         abs_exclude_path = paths.normalize(paths.join(abs_target_path, ep))
         if repository_files.is_directory(repository_ctx, abs_exclude_path):
@@ -1634,12 +1686,13 @@ def _new_clang_src_info_from_sources(
                 abs_exclude_path,
                 exclude_paths = [],
             )
-
-            # Filter to only header files
             for f in excluded_files:
-                _, ext = paths.split_extension(f)
-                if ext in _HEADER_EXTS:
-                    all_srcs.append(f)
+                _add_excluded_file(f)
+        elif repository_files.path_exists(repository_ctx, abs_exclude_path):
+            # A module map that is excluded by name must not become the
+            # target's module map.
+            if not clang_files.is_modulemap(abs_exclude_path):
+                _add_excluded_file(abs_exclude_path)
 
     # Organize the source files
     # Be sure that the all_srcs and the public_includes that are passed to
@@ -1662,7 +1715,13 @@ def _new_clang_src_info_from_sources(
     # non-header files (e.g. `#include "xmltok_impl.c"`). The ensure that all of the files are
     # present for compilation, we add any non-header source files to the `textual_hdrs`.
     # Related to GH252.
-    textual_hdrs = organized_files.textual_hdrs
+    # Dedup because the same file can be listed in more than one exclude entry.
+    textual_hdrs = sorted(sets.to_list(sets.make(
+        organized_files.textual_hdrs + [
+            clang_files.relativize(p, pkg_path)
+            for p in excluded_textual_srcs
+        ],
+    )))
     hdrs = []
     srcs = []
     explicit_srcs = []
@@ -1689,16 +1748,12 @@ def _new_clang_src_info_from_sources(
 
     for ehd in extra_hdr_dirs:
         abs_ehd = paths.normalize(paths.join(pkg_path, ehd))
-        if not repository_files.path_exists(repository_ctx, abs_ehd):
-            # Do not fail if the path does not exist.
-            continue
-        hdr_paths = repository_files.list_files_under(repository_ctx, abs_ehd)
-        hdr_paths = [
-            clang_files.relativize(hp, pkg_path)
-            for hp in hdr_paths
-            if clang_files.is_hdr(hp)
-        ]
-        srcs.extend(hdr_paths)
+        srcs.extend(_hdr_paths_under(
+            repository_ctx,
+            abs_ehd,
+            pkg_path,
+            hdr_dir_cache,
+        ))
 
     # Remove any hdrs from the srcs
     srcs_set = sets.make(srcs)
@@ -2262,5 +2317,6 @@ pkginfos = struct(
 pkginfos_testing = struct(
     describe_package_args = _describe_package_args,
     dump_package_args = _dump_package_args,
+    hdr_paths_under = _hdr_paths_under,
     new_clang_src_info_from_sources = _new_clang_src_info_from_sources,
 )

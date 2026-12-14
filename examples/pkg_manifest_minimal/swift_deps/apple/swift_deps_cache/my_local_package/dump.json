@@ -41,6 +41,20 @@
           "automatic"
         ]
       }
+    },
+    {
+      "name" : "ExcludedFiles",
+      "settings" : [
+
+      ],
+      "targets" : [
+        "ExcludedFiles"
+      ],
+      "type" : {
+        "library" : [
+          "automatic"
+        ]
+      }
     }
   ],
   "providers" : null,
@@ -76,6 +90,24 @@
 
       ],
       "name" : "GreetingsFramework",
+      "packageAccess" : false,
+      "resources" : [
+
+      ],
+      "settings" : [
+
+      ],
+      "type" : "regular"
+    },
+    {
+      "dependencies" : [
+
+      ],
+      "exclude" : [
+        "excluded_prefix.h",
+        "excluded_table.c"
+      ],
+      "name" : "ExcludedFiles",
       "packageAccess" : false,
       "resources" : [
 

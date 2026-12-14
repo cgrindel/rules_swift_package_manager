@@ -94,6 +94,17 @@
       }
     },
     {
+      "name" : "SotoAPIPortal",
+      "targets" : [
+        "SotoAPIPortal"
+      ],
+      "type" : {
+        "library" : [
+          "automatic"
+        ]
+      }
+    },
+    {
       "name" : "SotoARCRegionSwitch",
       "targets" : [
         "SotoARCRegionSwitch"
@@ -108,6 +119,17 @@
       "name" : "SotoARCZonalShift",
       "targets" : [
         "SotoARCZonalShift"
+      ],
+      "type" : {
+        "library" : [
+          "automatic"
+        ]
+      }
+    },
+    {
+      "name" : "SotoAbuseSignal",
+      "targets" : [
+        "SotoAbuseSignal"
       ],
       "type" : {
         "library" : [
@@ -141,6 +163,28 @@
       "name" : "SotoAccountAccess",
       "targets" : [
         "SotoAccountAccess"
+      ],
+      "type" : {
+        "library" : [
+          "automatic"
+        ]
+      }
+    },
+    {
+      "name" : "SotoAccountAccessRuntime",
+      "targets" : [
+        "SotoAccountAccessRuntime"
+      ],
+      "type" : {
+        "library" : [
+          "automatic"
+        ]
+      }
+    },
+    {
+      "name" : "SotoAgentDiscovery",
+      "targets" : [
+        "SotoAgentDiscovery"
       ],
       "type" : {
         "library" : [
@@ -204,6 +248,17 @@
       }
     },
     {
+      "name" : "SotoAmplifyGen3",
+      "targets" : [
+        "SotoAmplifyGen3"
+      ],
+      "type" : {
+        "library" : [
+          "automatic"
+        ]
+      }
+    },
+    {
       "name" : "SotoAmplifyUIBuilder",
       "targets" : [
         "SotoAmplifyUIBuilder"
@@ -248,6 +303,17 @@
       }
     },
     {
+      "name" : "SotoAppConfigCloudExtension",
+      "targets" : [
+        "SotoAppConfigCloudExtension"
+      ],
+      "type" : {
+        "library" : [
+          "automatic"
+        ]
+      }
+    },
+    {
       "name" : "SotoAppConfigData",
       "targets" : [
         "SotoAppConfigData"
@@ -284,6 +350,17 @@
       "name" : "SotoAppMesh",
       "targets" : [
         "SotoAppMesh"
+      ],
+      "type" : {
+        "library" : [
+          "automatic"
+        ]
+      }
+    },
+    {
+      "name" : "SotoAppMonetization",
+      "targets" : [
+        "SotoAppMonetization"
       ],
       "type" : {
         "library" : [
@@ -504,6 +581,17 @@
       "name" : "SotoBackup",
       "targets" : [
         "SotoBackup"
+      ],
+      "type" : {
+        "library" : [
+          "automatic"
+        ]
+      }
+    },
+    {
+      "name" : "SotoBackupExternal",
+      "targets" : [
+        "SotoBackupExternal"
       ],
       "type" : {
         "library" : [
@@ -801,6 +889,17 @@
       "name" : "SotoCloudDirectory",
       "targets" : [
         "SotoCloudDirectory"
+      ],
+      "type" : {
+        "library" : [
+          "automatic"
+        ]
+      }
+    },
+    {
+      "name" : "SotoCloudExtensions",
+      "targets" : [
+        "SotoCloudExtensions"
       ],
       "type" : {
         "library" : [
@@ -1238,6 +1337,28 @@
       }
     },
     {
+      "name" : "SotoConnectScheduling",
+      "targets" : [
+        "SotoConnectScheduling"
+      ],
+      "type" : {
+        "library" : [
+          "automatic"
+        ]
+      }
+    },
+    {
+      "name" : "SotoContinuum",
+      "targets" : [
+        "SotoContinuum"
+      ],
+      "type" : {
+        "library" : [
+          "automatic"
+        ]
+      }
+    },
+    {
       "name" : "SotoControlCatalog",
       "targets" : [
         "SotoControlCatalog"
@@ -1285,6 +1406,28 @@
       "name" : "SotoCostOptimizationHub",
       "targets" : [
         "SotoCostOptimizationHub"
+      ],
+      "type" : {
+        "library" : [
+          "automatic"
+        ]
+      }
+    },
+    {
+      "name" : "SotoCredentialBroker",
+      "targets" : [
+        "SotoCredentialBroker"
+      ],
+      "type" : {
+        "library" : [
+          "automatic"
+        ]
+      }
+    },
+    {
+      "name" : "SotoCredentialBrokerControl",
+      "targets" : [
+        "SotoCredentialBrokerControl"
       ],
       "type" : {
         "library" : [
@@ -1744,6 +1887,17 @@
       }
     },
     {
+      "name" : "SotoEndUserMessaging",
+      "targets" : [
+        "SotoEndUserMessaging"
+      ],
+      "type" : {
+        "library" : [
+          "automatic"
+        ]
+      }
+    },
+    {
       "name" : "SotoEntityResolution",
       "targets" : [
         "SotoEntityResolution"
@@ -1802,28 +1956,6 @@
       "name" : "SotoFSx",
       "targets" : [
         "SotoFSx"
-      ],
-      "type" : {
-        "library" : [
-          "automatic"
-        ]
-      }
-    },
-    {
-      "name" : "SotoFinspace",
-      "targets" : [
-        "SotoFinspace"
-      ],
-      "type" : {
-        "library" : [
-          "automatic"
-        ]
-      }
-    },
-    {
-      "name" : "SotoFinspaceData",
-      "targets" : [
-        "SotoFinspaceData"
       ],
       "type" : {
         "library" : [
@@ -2517,6 +2649,17 @@
       "name" : "SotoLambdaMicrovms",
       "targets" : [
         "SotoLambdaMicrovms"
+      ],
+      "type" : {
+        "library" : [
+          "automatic"
+        ]
+      }
+    },
+    {
+      "name" : "SotoLambdaWeb",
+      "targets" : [
+        "SotoLambdaWeb"
       ],
       "type" : {
         "library" : [
@@ -3229,6 +3372,17 @@
       }
     },
     {
+      "name" : "SotoOpenSearchMemory",
+      "targets" : [
+        "SotoOpenSearchMemory"
+      ],
+      "type" : {
+        "library" : [
+          "automatic"
+        ]
+      }
+    },
+    {
       "name" : "SotoOpenSearchServerless",
       "targets" : [
         "SotoOpenSearchServerless"
@@ -3295,6 +3449,17 @@
       }
     },
     {
+      "name" : "SotoPartnerCentralAnalytics",
+      "targets" : [
+        "SotoPartnerCentralAnalytics"
+      ],
+      "type" : {
+        "library" : [
+          "automatic"
+        ]
+      }
+    },
+    {
       "name" : "SotoPartnerCentralBenefits",
       "targets" : [
         "SotoPartnerCentralBenefits"
@@ -3342,6 +3507,17 @@
       "name" : "SotoPaymentCryptographyData",
       "targets" : [
         "SotoPaymentCryptographyData"
+      ],
+      "type" : {
+        "library" : [
+          "automatic"
+        ]
+      }
+    },
+    {
+      "name" : "SotoPayments",
+      "targets" : [
+        "SotoPayments"
       ],
       "type" : {
         "library" : [
@@ -4087,9 +4263,31 @@
       }
     },
     {
+      "name" : "SotoSageMakerGatewayRuntime",
+      "targets" : [
+        "SotoSageMakerGatewayRuntime"
+      ],
+      "type" : {
+        "library" : [
+          "automatic"
+        ]
+      }
+    },
+    {
       "name" : "SotoSageMakerGeospatial",
       "targets" : [
         "SotoSageMakerGeospatial"
+      ],
+      "type" : {
+        "library" : [
+          "automatic"
+        ]
+      }
+    },
+    {
+      "name" : "SotoSageMakerInferenceRouterRuntime",
+      "targets" : [
+        "SotoSageMakerInferenceRouterRuntime"
       ],
       "type" : {
         "library" : [
@@ -4123,6 +4321,17 @@
       "name" : "SotoSageMakerRuntimeHTTP2",
       "targets" : [
         "SotoSageMakerRuntimeHTTP2"
+      ],
+      "type" : {
+        "library" : [
+          "automatic"
+        ]
+      }
+    },
+    {
+      "name" : "SotoSageMakerTrainingSessionRuntime",
+      "targets" : [
+        "SotoSageMakerTrainingSessionRuntime"
       ],
       "type" : {
         "library" : [
@@ -4519,17 +4728,6 @@
       "name" : "SotoTimestreamWrite",
       "targets" : [
         "SotoTimestreamWrite"
-      ],
-      "type" : {
-        "library" : [
-          "automatic"
-        ]
-      }
-    },
-    {
-      "name" : "SotoTnb",
-      "targets" : [
-        "SotoTnb"
       ],
       "type" : {
         "library" : [
@@ -5252,23 +5450,6 @@
       "type" : "library"
     },
     {
-      "c99name" : "SotoTnb",
-      "module_type" : "SwiftTarget",
-      "name" : "SotoTnb",
-      "path" : "Sources/Soto/Services/Tnb",
-      "product_dependencies" : [
-        "SotoCore"
-      ],
-      "product_memberships" : [
-        "SotoTnb"
-      ],
-      "sources" : [
-        "Tnb_api.swift",
-        "Tnb_shapes.swift"
-      ],
-      "type" : "library"
-    },
-    {
       "c99name" : "SotoTimestreamWrite",
       "module_type" : "SwiftTarget",
       "name" : "SotoTimestreamWrite",
@@ -5881,6 +6062,23 @@
       "type" : "library"
     },
     {
+      "c99name" : "SotoSageMakerTrainingSessionRuntime",
+      "module_type" : "SwiftTarget",
+      "name" : "SotoSageMakerTrainingSessionRuntime",
+      "path" : "Sources/Soto/Services/SageMakerTrainingSessionRuntime",
+      "product_dependencies" : [
+        "SotoCore"
+      ],
+      "product_memberships" : [
+        "SotoSageMakerTrainingSessionRuntime"
+      ],
+      "sources" : [
+        "SageMakerTrainingSessionRuntime_api.swift",
+        "SageMakerTrainingSessionRuntime_shapes.swift"
+      ],
+      "type" : "library"
+    },
+    {
       "c99name" : "SotoSageMakerRuntimeHTTP2",
       "module_type" : "SwiftTarget",
       "name" : "SotoSageMakerRuntimeHTTP2",
@@ -5932,6 +6130,23 @@
       "type" : "library"
     },
     {
+      "c99name" : "SotoSageMakerInferenceRouterRuntime",
+      "module_type" : "SwiftTarget",
+      "name" : "SotoSageMakerInferenceRouterRuntime",
+      "path" : "Sources/Soto/Services/SageMakerInferenceRouterRuntime",
+      "product_dependencies" : [
+        "SotoCore"
+      ],
+      "product_memberships" : [
+        "SotoSageMakerInferenceRouterRuntime"
+      ],
+      "sources" : [
+        "SageMakerInferenceRouterRuntime_api.swift",
+        "SageMakerInferenceRouterRuntime_shapes.swift"
+      ],
+      "type" : "library"
+    },
+    {
       "c99name" : "SotoSageMakerGeospatial",
       "module_type" : "SwiftTarget",
       "name" : "SotoSageMakerGeospatial",
@@ -5945,6 +6160,23 @@
       "sources" : [
         "SageMakerGeospatial_api.swift",
         "SageMakerGeospatial_shapes.swift"
+      ],
+      "type" : "library"
+    },
+    {
+      "c99name" : "SotoSageMakerGatewayRuntime",
+      "module_type" : "SwiftTarget",
+      "name" : "SotoSageMakerGatewayRuntime",
+      "path" : "Sources/Soto/Services/SageMakerGatewayRuntime",
+      "product_dependencies" : [
+        "SotoCore"
+      ],
+      "product_memberships" : [
+        "SotoSageMakerGatewayRuntime"
+      ],
+      "sources" : [
+        "SageMakerGatewayRuntime_api.swift",
+        "SageMakerGatewayRuntime_shapes.swift"
       ],
       "type" : "library"
     },
@@ -7102,6 +7334,23 @@
       "type" : "library"
     },
     {
+      "c99name" : "SotoPayments",
+      "module_type" : "SwiftTarget",
+      "name" : "SotoPayments",
+      "path" : "Sources/Soto/Services/Payments",
+      "product_dependencies" : [
+        "SotoCore"
+      ],
+      "product_memberships" : [
+        "SotoPayments"
+      ],
+      "sources" : [
+        "Payments_api.swift",
+        "Payments_shapes.swift"
+      ],
+      "type" : "library"
+    },
+    {
       "c99name" : "SotoPaymentCryptographyData",
       "module_type" : "SwiftTarget",
       "name" : "SotoPaymentCryptographyData",
@@ -7183,6 +7432,23 @@
       "sources" : [
         "PartnerCentralBenefits_api.swift",
         "PartnerCentralBenefits_shapes.swift"
+      ],
+      "type" : "library"
+    },
+    {
+      "c99name" : "SotoPartnerCentralAnalytics",
+      "module_type" : "SwiftTarget",
+      "name" : "SotoPartnerCentralAnalytics",
+      "path" : "Sources/Soto/Services/PartnerCentralAnalytics",
+      "product_dependencies" : [
+        "SotoCore"
+      ],
+      "product_memberships" : [
+        "SotoPartnerCentralAnalytics"
+      ],
+      "sources" : [
+        "PartnerCentralAnalytics_api.swift",
+        "PartnerCentralAnalytics_shapes.swift"
       ],
       "type" : "library"
     },
@@ -7285,6 +7551,23 @@
       "sources" : [
         "OpenSearchServerless_api.swift",
         "OpenSearchServerless_shapes.swift"
+      ],
+      "type" : "library"
+    },
+    {
+      "c99name" : "SotoOpenSearchMemory",
+      "module_type" : "SwiftTarget",
+      "name" : "SotoOpenSearchMemory",
+      "path" : "Sources/Soto/Services/OpenSearchMemory",
+      "product_dependencies" : [
+        "SotoCore"
+      ],
+      "product_memberships" : [
+        "SotoOpenSearchMemory"
+      ],
+      "sources" : [
+        "OpenSearchMemory_api.swift",
+        "OpenSearchMemory_shapes.swift"
       ],
       "type" : "library"
     },
@@ -8377,6 +8660,23 @@
       "type" : "library"
     },
     {
+      "c99name" : "SotoLambdaWeb",
+      "module_type" : "SwiftTarget",
+      "name" : "SotoLambdaWeb",
+      "path" : "Sources/Soto/Services/LambdaWeb",
+      "product_dependencies" : [
+        "SotoCore"
+      ],
+      "product_memberships" : [
+        "SotoLambdaWeb"
+      ],
+      "sources" : [
+        "LambdaWeb_api.swift",
+        "LambdaWeb_shapes.swift"
+      ],
+      "type" : "library"
+    },
+    {
       "c99name" : "SotoLambdaMicrovms",
       "module_type" : "SwiftTarget",
       "name" : "SotoLambdaMicrovms",
@@ -9448,40 +9748,6 @@
       "type" : "library"
     },
     {
-      "c99name" : "SotoFinspaceData",
-      "module_type" : "SwiftTarget",
-      "name" : "SotoFinspaceData",
-      "path" : "Sources/Soto/Services/FinspaceData",
-      "product_dependencies" : [
-        "SotoCore"
-      ],
-      "product_memberships" : [
-        "SotoFinspaceData"
-      ],
-      "sources" : [
-        "FinspaceData_api.swift",
-        "FinspaceData_shapes.swift"
-      ],
-      "type" : "library"
-    },
-    {
-      "c99name" : "SotoFinspace",
-      "module_type" : "SwiftTarget",
-      "name" : "SotoFinspace",
-      "path" : "Sources/Soto/Services/Finspace",
-      "product_dependencies" : [
-        "SotoCore"
-      ],
-      "product_memberships" : [
-        "SotoFinspace"
-      ],
-      "sources" : [
-        "Finspace_api.swift",
-        "Finspace_shapes.swift"
-      ],
-      "type" : "library"
-    },
-    {
       "c99name" : "SotoFSx",
       "module_type" : "SwiftTarget",
       "name" : "SotoFSx",
@@ -9580,6 +9846,23 @@
       "sources" : [
         "EntityResolution_api.swift",
         "EntityResolution_shapes.swift"
+      ],
+      "type" : "library"
+    },
+    {
+      "c99name" : "SotoEndUserMessaging",
+      "module_type" : "SwiftTarget",
+      "name" : "SotoEndUserMessaging",
+      "path" : "Sources/Soto/Services/EndUserMessaging",
+      "product_dependencies" : [
+        "SotoCore"
+      ],
+      "product_memberships" : [
+        "SotoEndUserMessaging"
+      ],
+      "sources" : [
+        "EndUserMessaging_api.swift",
+        "EndUserMessaging_shapes.swift"
       ],
       "type" : "library"
     },
@@ -10287,6 +10570,40 @@
       "type" : "library"
     },
     {
+      "c99name" : "SotoCredentialBrokerControl",
+      "module_type" : "SwiftTarget",
+      "name" : "SotoCredentialBrokerControl",
+      "path" : "Sources/Soto/Services/CredentialBrokerControl",
+      "product_dependencies" : [
+        "SotoCore"
+      ],
+      "product_memberships" : [
+        "SotoCredentialBrokerControl"
+      ],
+      "sources" : [
+        "CredentialBrokerControl_api.swift",
+        "CredentialBrokerControl_shapes.swift"
+      ],
+      "type" : "library"
+    },
+    {
+      "c99name" : "SotoCredentialBroker",
+      "module_type" : "SwiftTarget",
+      "name" : "SotoCredentialBroker",
+      "path" : "Sources/Soto/Services/CredentialBroker",
+      "product_dependencies" : [
+        "SotoCore"
+      ],
+      "product_memberships" : [
+        "SotoCredentialBroker"
+      ],
+      "sources" : [
+        "CredentialBroker_api.swift",
+        "CredentialBroker_shapes.swift"
+      ],
+      "type" : "library"
+    },
+    {
       "c99name" : "SotoCostOptimizationHub",
       "module_type" : "SwiftTarget",
       "name" : "SotoCostOptimizationHub",
@@ -10368,6 +10685,40 @@
       "sources" : [
         "ControlCatalog_api.swift",
         "ControlCatalog_shapes.swift"
+      ],
+      "type" : "library"
+    },
+    {
+      "c99name" : "SotoContinuum",
+      "module_type" : "SwiftTarget",
+      "name" : "SotoContinuum",
+      "path" : "Sources/Soto/Services/Continuum",
+      "product_dependencies" : [
+        "SotoCore"
+      ],
+      "product_memberships" : [
+        "SotoContinuum"
+      ],
+      "sources" : [
+        "Continuum_api.swift",
+        "Continuum_shapes.swift"
+      ],
+      "type" : "library"
+    },
+    {
+      "c99name" : "SotoConnectScheduling",
+      "module_type" : "SwiftTarget",
+      "name" : "SotoConnectScheduling",
+      "path" : "Sources/Soto/Services/ConnectScheduling",
+      "product_dependencies" : [
+        "SotoCore"
+      ],
+      "product_memberships" : [
+        "SotoConnectScheduling"
+      ],
+      "sources" : [
+        "ConnectScheduling_api.swift",
+        "ConnectScheduling_shapes.swift"
       ],
       "type" : "library"
     },
@@ -11039,6 +11390,23 @@
       "type" : "library"
     },
     {
+      "c99name" : "SotoCloudExtensions",
+      "module_type" : "SwiftTarget",
+      "name" : "SotoCloudExtensions",
+      "path" : "Sources/Soto/Services/CloudExtensions",
+      "product_dependencies" : [
+        "SotoCore"
+      ],
+      "product_memberships" : [
+        "SotoCloudExtensions"
+      ],
+      "sources" : [
+        "CloudExtensions_api.swift",
+        "CloudExtensions_shapes.swift"
+      ],
+      "type" : "library"
+    },
+    {
       "c99name" : "SotoCloudDirectory",
       "module_type" : "SwiftTarget",
       "name" : "SotoCloudDirectory",
@@ -11498,6 +11866,23 @@
       "type" : "library"
     },
     {
+      "c99name" : "SotoBackupExternal",
+      "module_type" : "SwiftTarget",
+      "name" : "SotoBackupExternal",
+      "path" : "Sources/Soto/Services/BackupExternal",
+      "product_dependencies" : [
+        "SotoCore"
+      ],
+      "product_memberships" : [
+        "SotoBackupExternal"
+      ],
+      "sources" : [
+        "BackupExternal_api.swift",
+        "BackupExternal_shapes.swift"
+      ],
+      "type" : "library"
+    },
+    {
       "c99name" : "SotoBackup",
       "module_type" : "SwiftTarget",
       "name" : "SotoBackup",
@@ -11838,6 +12223,23 @@
       "type" : "library"
     },
     {
+      "c99name" : "SotoAppMonetization",
+      "module_type" : "SwiftTarget",
+      "name" : "SotoAppMonetization",
+      "path" : "Sources/Soto/Services/AppMonetization",
+      "product_dependencies" : [
+        "SotoCore"
+      ],
+      "product_memberships" : [
+        "SotoAppMonetization"
+      ],
+      "sources" : [
+        "AppMonetization_api.swift",
+        "AppMonetization_shapes.swift"
+      ],
+      "type" : "library"
+    },
+    {
       "c99name" : "SotoAppMesh",
       "module_type" : "SwiftTarget",
       "name" : "SotoAppMesh",
@@ -11906,6 +12308,23 @@
       "type" : "library"
     },
     {
+      "c99name" : "SotoAppConfigCloudExtension",
+      "module_type" : "SwiftTarget",
+      "name" : "SotoAppConfigCloudExtension",
+      "path" : "Sources/Soto/Services/AppConfigCloudExtension",
+      "product_dependencies" : [
+        "SotoCore"
+      ],
+      "product_memberships" : [
+        "SotoAppConfigCloudExtension"
+      ],
+      "sources" : [
+        "AppConfigCloudExtension_api.swift",
+        "AppConfigCloudExtension_shapes.swift"
+      ],
+      "type" : "library"
+    },
+    {
       "c99name" : "SotoAppConfig",
       "module_type" : "SwiftTarget",
       "name" : "SotoAppConfig",
@@ -11970,6 +12389,23 @@
       "sources" : [
         "AmplifyUIBuilder_api.swift",
         "AmplifyUIBuilder_shapes.swift"
+      ],
+      "type" : "library"
+    },
+    {
+      "c99name" : "SotoAmplifyGen3",
+      "module_type" : "SwiftTarget",
+      "name" : "SotoAmplifyGen3",
+      "path" : "Sources/Soto/Services/AmplifyGen3",
+      "product_dependencies" : [
+        "SotoCore"
+      ],
+      "product_memberships" : [
+        "SotoAmplifyGen3"
+      ],
+      "sources" : [
+        "AmplifyGen3_api.swift",
+        "AmplifyGen3_shapes.swift"
       ],
       "type" : "library"
     },
@@ -12059,6 +12495,40 @@
       "type" : "library"
     },
     {
+      "c99name" : "SotoAgentDiscovery",
+      "module_type" : "SwiftTarget",
+      "name" : "SotoAgentDiscovery",
+      "path" : "Sources/Soto/Services/AgentDiscovery",
+      "product_dependencies" : [
+        "SotoCore"
+      ],
+      "product_memberships" : [
+        "SotoAgentDiscovery"
+      ],
+      "sources" : [
+        "AgentDiscovery_api.swift",
+        "AgentDiscovery_shapes.swift"
+      ],
+      "type" : "library"
+    },
+    {
+      "c99name" : "SotoAccountAccessRuntime",
+      "module_type" : "SwiftTarget",
+      "name" : "SotoAccountAccessRuntime",
+      "path" : "Sources/Soto/Services/AccountAccessRuntime",
+      "product_dependencies" : [
+        "SotoCore"
+      ],
+      "product_memberships" : [
+        "SotoAccountAccessRuntime"
+      ],
+      "sources" : [
+        "AccountAccessRuntime_api.swift",
+        "AccountAccessRuntime_shapes.swift"
+      ],
+      "type" : "library"
+    },
+    {
       "c99name" : "SotoAccountAccess",
       "module_type" : "SwiftTarget",
       "name" : "SotoAccountAccess",
@@ -12110,6 +12580,23 @@
       "type" : "library"
     },
     {
+      "c99name" : "SotoAbuseSignal",
+      "module_type" : "SwiftTarget",
+      "name" : "SotoAbuseSignal",
+      "path" : "Sources/Soto/Services/AbuseSignal",
+      "product_dependencies" : [
+        "SotoCore"
+      ],
+      "product_memberships" : [
+        "SotoAbuseSignal"
+      ],
+      "sources" : [
+        "AbuseSignal_api.swift",
+        "AbuseSignal_shapes.swift"
+      ],
+      "type" : "library"
+    },
+    {
       "c99name" : "SotoARCZonalShift",
       "module_type" : "SwiftTarget",
       "name" : "SotoARCZonalShift",
@@ -12140,6 +12627,23 @@
       "sources" : [
         "ARCRegionSwitch_api.swift",
         "ARCRegionSwitch_shapes.swift"
+      ],
+      "type" : "library"
+    },
+    {
+      "c99name" : "SotoAPIPortal",
+      "module_type" : "SwiftTarget",
+      "name" : "SotoAPIPortal",
+      "path" : "Sources/Soto/Services/APIPortal",
+      "product_dependencies" : [
+        "SotoCore"
+      ],
+      "product_memberships" : [
+        "SotoAPIPortal"
+      ],
+      "sources" : [
+        "APIPortal_api.swift",
+        "APIPortal_shapes.swift"
       ],
       "type" : "library"
     },
@@ -12228,6 +12732,7 @@
         "Services/IAM/IAMTests.swift",
         "Services/Lambda/LambdaTests.swift",
         "Services/S3/S3ExtensionTests.swift",
+        "Services/S3/S3MultipartResumeTests.swift",
         "Services/S3/S3Tests.swift",
         "Services/SES/SESTests.swift",
         "Services/SNS/SNSTests.swift",

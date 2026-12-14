@@ -2035,6 +2035,7 @@
         "Source/Analytics/Experiments/BaseLinkHoldbackExperiment.swift",
         "Source/Analytics/Experiments/ConnectionsFCLiteVsNative.swift",
         "Source/Analytics/Experiments/ConnectionsFCLiteVsNativeAA.swift",
+        "Source/Analytics/Experiments/EmbeddedLinkInlineVerificationExperiment.swift",
         "Source/Analytics/Experiments/LinkABTest.swift",
         "Source/Analytics/Experiments/LinkGlobalHoldback.swift",
         "Source/Analytics/Experiments/LinkGlobalHoldbackAA.swift",
@@ -2062,7 +2063,6 @@
         "Source/Helpers/STPImageLibrary.swift",
         "Source/Helpers/STPLocalizedString.swift",
         "Source/Helpers/STPStringUtils.swift",
-        "Source/Helpers/SavedPaymentMethodManager.swift",
         "Source/Helpers/StripePaymentSheet+Exports.swift",
         "Source/Helpers/StripePaymentSheetBundleLocator.swift",
         "Source/Helpers/UIImageView+Extensions.swift",
@@ -2080,6 +2080,7 @@
         "Source/Internal/API Bindings/Link/LookupLinkAuthIntentResponse.swift",
         "Source/Internal/API Bindings/Link/PaymentDetails.swift",
         "Source/Internal/API Bindings/Link/PaymentDetailsShareResponse.swift",
+        "Source/Internal/API Bindings/Link/STPAPIClient+FeaturedInstitutions.swift",
         "Source/Internal/API Bindings/Link/STPAPIClient+Link.swift",
         "Source/Internal/API Bindings/Link/ShippingAddressesResponse.swift",
         "Source/Internal/API Bindings/Link/SupportedVerificationTypes.swift",
@@ -2088,6 +2089,7 @@
         "Source/Internal/API Bindings/MobileSession.swift",
         "Source/Internal/API Bindings/STPAPIClient+CheckoutSession.swift",
         "Source/Internal/API Bindings/STPAPIClient+PaymentSheet.swift",
+        "Source/Internal/API Bindings/STPAPIClient+StripeBalance.swift",
         "Source/Internal/API Bindings/VO/CardExpiryDate.swift",
         "Source/Internal/API Bindings/v1-elements-sessions/CustomPaymentMethod.swift",
         "Source/Internal/API Bindings/v1-elements-sessions/CustomerSession.swift",
@@ -2165,6 +2167,7 @@
         "Source/Internal/Link/Verification/LinkVerificationController.swift",
         "Source/Internal/Link/Verification/LinkVerificationView-Header.swift",
         "Source/Internal/Link/Verification/LinkVerificationView-LogoutView.swift",
+        "Source/Internal/Link/Verification/LinkVerificationView-SandboxBannerView.swift",
         "Source/Internal/Link/Verification/LinkVerificationView.swift",
         "Source/Internal/Link/Verification/LinkVerificationViewController.swift",
         "Source/Internal/Link/Verification/LinkVerificationWebFallbackController.swift",
@@ -2224,6 +2227,7 @@
         "Source/PaymentSheet/Checkout/CheckoutError.swift",
         "Source/PaymentSheet/Checkout/CheckoutSessionBillingAddressUpdater.swift",
         "Source/PaymentSheet/Checkout/CheckoutSessionPoller.swift",
+        "Source/PaymentSheet/Checkout/CheckoutSessionSavedPaymentMethodUpdater.swift",
         "Source/PaymentSheet/Checkout/CheckoutSessionUpdate.swift",
         "Source/PaymentSheet/Checkout/CheckoutSessionWalletUpdater.swift",
         "Source/PaymentSheet/Checkout/Currency Selector Element/CheckoutSessionSource.swift",
@@ -2291,11 +2295,14 @@
         "Source/PaymentSheet/Embedded/EmbeddedPaymentMethodsView.swift",
         "Source/PaymentSheet/Embedded/EmbeddedUpdateContext.swift",
         "Source/PaymentSheet/Embedded/EmbeddedViewRepresentable.swift",
+        "Source/PaymentSheet/Embedded/LinkInline/EmbeddedLinkInlineVerificationEligibility.swift",
+        "Source/PaymentSheet/Embedded/LinkInline/EmbeddedLinkInlineVerificationView.swift",
         "Source/PaymentSheet/Embedded/MandateTextProvider.swift",
         "Source/PaymentSheet/Embedded/RadioButton.swift",
         "Source/PaymentSheet/Embedded/UIStackView+Separator.swift",
         "Source/PaymentSheet/Error+PaymentSheet.swift",
         "Source/PaymentSheet/ExternalPaymentOption.swift",
+        "Source/PaymentSheet/FeaturedInstitutionsLoader.swift",
         "Source/PaymentSheet/FlowControllerSelectionSnapshot.swift",
         "Source/PaymentSheet/FlowControllerViewControllerInitialState.swift",
         "Source/PaymentSheet/InlineAddressForm/InlineAddressFormState.swift",
@@ -2305,6 +2312,7 @@
         "Source/PaymentSheet/IntentConfirmParams.swift",
         "Source/PaymentSheet/Link/InstantBankPaymentsController.swift",
         "Source/PaymentSheet/Link/LinkAppearance.swift",
+        "Source/PaymentSheet/Link/LinkAvailabilityDiagnostic.swift",
         "Source/PaymentSheet/Link/LinkConfiguration.swift",
         "Source/PaymentSheet/Link/LinkController.swift",
         "Source/PaymentSheet/Link/LinkFlowControllerHelpers.swift",
@@ -2372,6 +2380,8 @@
         "Source/PaymentSheet/SavedPaymentMethodFormFactory/SavedPaymentMethodFormFactory+SEPADebit.swift",
         "Source/PaymentSheet/SavedPaymentMethodFormFactory/SavedPaymentMethodFormFactory+USBankAccount.swift",
         "Source/PaymentSheet/SavedPaymentMethodFormFactory/SavedPaymentMethodFormFactory.swift",
+        "Source/PaymentSheet/StripeBalance/PaymentSheetLoader+StripeBalance.swift",
+        "Source/PaymentSheet/StripeBalance/StripeBalanceFinancialAccountsElement.swift",
         "Source/PaymentSheet/UIButton+PaymentSheet.swift",
         "Source/PaymentSheet/USBankAccount/BankAccountInfoView.swift",
         "Source/PaymentSheet/USBankAccount/InstantDebitsPaymentMethodElement.swift",
@@ -2413,6 +2423,7 @@
         "Source/PaymentSheet/Views/Appearance+FontScaling.swift",
         "Source/PaymentSheet/Views/BNPLFormHeaderView.swift",
         "Source/PaymentSheet/Views/BacsDDMandateView.swift",
+        "Source/PaymentSheet/Views/BankInstitutionIconsView.swift",
         "Source/PaymentSheet/Views/CardScanButton.swift",
         "Source/PaymentSheet/Views/CardScanningView.swift",
         "Source/PaymentSheet/Views/CheckProgressView.swift",
@@ -2814,8 +2825,7 @@
         "Source/STPPushProvisioningContext.swift",
         "Source/STPPushProvisioningDetails.swift",
         "Source/STPPushProvisioningDetailsParams.swift",
-        "Source/StripeIssuing+Import.swift",
-        "Source/StripeIssuing.swift"
+        "Source/StripeIssuing+Import.swift"
       ],
       "target_dependencies" : [
         "StripeCore",
@@ -3678,7 +3688,39 @@
           }
         },
         {
+          "path" : "./StripeFinancialConnections/StripeFinancialConnections/Resources/Images/link_logo_color@3x.png",
+          "rule" : {
+            "process" : {
+
+            }
+          }
+        },
+        {
+          "path" : "./StripeFinancialConnections/StripeFinancialConnections/Resources/Images/link_logo_color_dark@3x.png",
+          "rule" : {
+            "process" : {
+
+            }
+          }
+        },
+        {
           "path" : "./StripeFinancialConnections/StripeFinancialConnections/Resources/Images/onelink_logo@3x.png",
+          "rule" : {
+            "process" : {
+
+            }
+          }
+        },
+        {
+          "path" : "./StripeFinancialConnections/StripeFinancialConnections/Resources/Images/onelink_logo_color@3x.png",
+          "rule" : {
+            "process" : {
+
+            }
+          }
+        },
+        {
+          "path" : "./StripeFinancialConnections/StripeFinancialConnections/Resources/Images/onelink_logo_color_dark@3x.png",
           "rule" : {
             "process" : {
 
@@ -4132,6 +4174,7 @@
         "Source/Helpers/String+Extensions.swift",
         "Source/Helpers/String+Localized.swift",
         "Source/Helpers/StripeFinancialConnectionsBundleLocator.swift",
+        "Source/Helpers/UIView+VerticalBar.swift",
         "Source/Helpers/UIViewController+Extensions.swift",
         "Source/Native/AccountPicker/AccountPickerAccountLoadErrorView.swift",
         "Source/Native/AccountPicker/AccountPickerDataSource.swift",
@@ -4222,6 +4265,7 @@
         "Source/Native/Shared/HitTestView.swift",
         "Source/Native/Shared/InstitutionIconView.swift",
         "Source/Native/Shared/LegalDetailsNoticeViewController.swift",
+        "Source/Native/Shared/LinkGroupedCardView.swift",
         "Source/Native/Shared/NetworkingOTPView/NetworkingOTPDataSource.swift",
         "Source/Native/Shared/NetworkingOTPView/NetworkingOTPView.swift",
         "Source/Native/Shared/PaneLayoutView/PaneLayoutView+Extensions.swift",
@@ -5587,6 +5631,7 @@
         "Source/Internal/Extensions/URL+extension.swift",
         "Source/Internal/Extensions/WKScriptMessage+extension.swift",
         "Source/Internal/FinancialConnectionsPresenter.swift",
+        "Source/Internal/InlineComponentView.swift",
         "Source/Internal/StripeConnectConstants.swift",
         "Source/Internal/Webview/ActivityViewControllerWithoutPopover.swift",
         "Source/Internal/Webview/AppearanceWrapper.swift",
@@ -5595,9 +5640,13 @@
         "Source/Internal/Webview/ConnectWebViewController.swift",
         "Source/Internal/Webview/CustomFontSourceWrapper.swift",
         "Source/Internal/Webview/HTTPStatusError.swift",
+        "Source/Internal/Webview/InlineContract.swift",
+        "Source/Internal/Webview/InlineSheetCoordinator.swift",
+        "Source/Internal/Webview/InlineSheetViewController.swift",
         "Source/Internal/Webview/MessageHandlers/AccountSessionClaimedMessageHandler.swift",
         "Source/Internal/Webview/MessageHandlers/CallSupplementalFunctionMessageHandler.swift",
         "Source/Internal/Webview/MessageHandlers/CloseWebView.swift",
+        "Source/Internal/Webview/MessageHandlers/ComponentHeightChangedMessageHandler.swift",
         "Source/Internal/Webview/MessageHandlers/DebugMessageHandler.swift",
         "Source/Internal/Webview/MessageHandlers/FetchAppInfoMessageHandler.swift",
         "Source/Internal/Webview/MessageHandlers/FetchClientSecretMessageHandler.swift",
@@ -5614,11 +5663,14 @@
         "Source/Internal/Webview/MessageHandlers/OpenAuthenticatedWebViewMessageHandler.swift",
         "Source/Internal/Webview/MessageHandlers/OpenFinancialConnectionsMessageHandler.swift",
         "Source/Internal/Webview/MessageHandlers/PageDidLoadMessageHandler.swift",
+        "Source/Internal/Webview/MessageHandlers/SheetChangedMessageHandler.swift",
         "Source/Internal/Webview/MessageSenders/CallSetterWithSerializableValueSender.swift",
         "Source/Internal/Webview/MessageSenders/MessageSender.swift",
         "Source/Internal/Webview/MessageSenders/MobileInputReceivedSender.swift",
         "Source/Internal/Webview/MessageSenders/ReturnedFromAuthenticatedWebViewSender.swift",
         "Source/Internal/Webview/MessageSenders/SetCollectMobileFinancialConnectionsResultSender.swift",
+        "Source/Internal/Webview/MessageSenders/SheetCloseRequestedSender.swift",
+        "Source/Internal/Webview/MessageSenders/SheetClosedSender.swift",
         "Source/Internal/Webview/MessageSenders/SupplementalFunctionCompletedSender.swift",
         "Source/Internal/Webview/MessageSenders/UpdateConnectInstanceSender.swift",
         "Source/Internal/Webview/PopupWebViewController.swift",
