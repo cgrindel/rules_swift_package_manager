@@ -240,6 +240,7 @@ bzl_library(
     deps = [
         ":bazel_repo_names",
         ":bazel_target_mods",
+        ":declared_repos",
         ":manual_target_deps",
         ":minimum_os_versions",
         ":pkginfo_dependencies",
@@ -523,6 +524,12 @@ bzl_library(
 bzl_library(
     name = "bools",
     srcs = ["bools.bzl"],
+    visibility = ["//swiftpkg:__subpackages__"],
+)
+
+bzl_library(
+    name = "declared_repos",
+    srcs = ["declared_repos.bzl"],
     visibility = ["//swiftpkg:__subpackages__"],
 )
 
