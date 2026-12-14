@@ -281,6 +281,7 @@
         "MinimalTypes/PureProducer.swift",
         "MinimalTypes/ResettableValue.swift",
         "MinimalTypes/StaccatoContainer.swift",
+        "MinimalTypes/ThrowingIterableSequence.swift",
         "MinimalTypes/_CollectionState.swift",
         "MinimalTypes/_MinimalCollectionCore.swift",
         "Utilities/AllOnesRandomNumberGenerator.swift",
@@ -289,6 +290,7 @@
         "Utilities/DequeLayout.swift",
         "Utilities/DictionaryAPIChecker.swift",
         "Utilities/HashableBox.swift",
+        "Utilities/HeapGrowth.swift",
         "Utilities/IndexRangeCollection.swift",
         "Utilities/Integer Square Root.swift",
         "Utilities/LifetimeTracked.swift",
@@ -320,7 +322,8 @@
         "TrailingElementsTests.swift"
       ],
       "target_dependencies" : [
-        "TrailingElementsModule"
+        "TrailingElementsModule",
+        "_CollectionsTestSupport"
       ],
       "type" : "test"
     },
@@ -629,6 +632,7 @@
         "MutableSpan+Extras.swift",
         "OutputSpan+Extras.swift",
         "RandomAccessCollection+Offsets.swift",
+        "Range+Extras.swift",
         "Span+Extras.swift",
         "Strideable+LimitHelpers.swift",
         "String+Padding.swift",
@@ -902,6 +906,7 @@
       "sources" : [
         "BidirectionalContainerTests.swift",
         "Container_Algorithms_Tests.swift",
+        "Container_SpanwiseZip_Tests.swift",
         "MutableContainer_Update_Tests.swift",
         "MutableRefTests.swift",
         "MutableSpan_Update_Tests.swift",

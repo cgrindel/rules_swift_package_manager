@@ -31,7 +31,7 @@
       "requirement" : {
         "range" : [
           {
-            "lower_bound" : "0.64.7",
+            "lower_bound" : "0.64.8",
             "upper_bound" : "1.0.0"
           }
         ]
