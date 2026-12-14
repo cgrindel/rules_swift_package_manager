@@ -280,6 +280,22 @@ Failed to mark repository files as read-only. directory: {directory}
 def _artifact_infos_from_path(repository_ctx, path):
     if path.endswith(".xcframework"):
         xcframework_dirs = [path]
+    elif (path.endswith(".zip") and
+          not repository_files.is_directory(repository_ctx, path)):
+        # Downloaded artifacts are already extracted into a `*.zip` directory.
+        # Mirror the archive's relative path under the extract root so that
+        # archives with the same basename in different directories do not
+        # collide.
+        extract_dir = paths.join(
+            "_rspm_local_bin",
+            paths.normalize(path)[:-len(".zip")],
+        )
+        repository_ctx.extract(archive = path, output = extract_dir)
+        xcframework_dirs = repository_files.list_directories_under(
+            repository_ctx,
+            extract_dir,
+            by_name = "*.xcframework",
+        )
     else:
         # Collect artifact info about contents of the downloaded artifact
         xcframework_dirs = repository_files.list_directories_under(
@@ -374,6 +390,7 @@ def _remove_modulemaps(repository_ctx, directory, targets):
     )
 
 repo_rules = struct(
+    artifact_infos_from_path = _artifact_infos_from_path,
     check_spm_version = _check_spm_version,
     download_artifacts = _download_artifacts,
     env_attr = _env_attr,
