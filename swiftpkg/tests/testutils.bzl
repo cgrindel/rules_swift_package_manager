@@ -35,7 +35,8 @@ def _new_stub_repository_ctx(
         find_results = {},
         is_directory_results = {},
         path_exists_results = {},
-        binary_contents = {}):
+        binary_contents = {},
+        extract_calls = None):
     def read(path):
         return file_contents.get(path, "")
 
@@ -88,10 +89,15 @@ def _new_stub_repository_ctx(
             exec_result = _new_exec_result()
         return exec_result
 
+    def extract(archive, output = ""):
+        if extract_calls != None:
+            extract_calls.append(struct(archive = archive, output = output))
+
     return struct(
         name = "bzlmodmangled~" + repo_name,
         read = read,
         execute = execute,
+        extract = extract,
         attr = struct(
             bazel_package_name = repo_name,
         ),

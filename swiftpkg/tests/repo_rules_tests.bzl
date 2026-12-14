@@ -3,6 +3,7 @@
 load("@bazel_skylib//lib:unittest.bzl", "asserts", "unittest")
 load("//swiftpkg/internal:bazel_target_mods.bzl", "bazel_target_mods")
 load("//swiftpkg/internal:repo_rules.bzl", "repo_rules")
+load(":testutils.bzl", "testutils")
 
 def _download_artifacts_test(ctx):
     """download_artifacts downloads remote binary artifacts"""
@@ -305,9 +306,94 @@ make_files_read_only_disabled_noop_test = unittest.make(
     _make_files_read_only_disabled_noop_test,
 )
 
+_DYLIB_BINARY = testutils.new_mach_o_binary(
+    ["cf", "fa", "ed", "fe"],
+    ["06", "00", "00", "00"],
+)
+
+def _new_xcframework_stub(root, zip_path, is_dir, extract_calls):
+    xcf = root + "/MyBin.xcframework"
+    fw = xcf + "/ios-arm64/MyBin.framework"
+    return testutils.new_stub_repository_ctx(
+        repo_name = "mybin",
+        find_results = {root: [xcf], xcf: [fw], fw: [fw + "/MyBin"]},
+        is_directory_results = {zip_path: is_dir},
+        path_exists_results = {xcf + "/Info.plist": True},
+        binary_contents = {fw + "/MyBin": _DYLIB_BINARY},
+        extract_calls = extract_calls,
+    )
+
+def _artifact_infos_from_path_local_zip_test(ctx):
+    """a local .zip file is extracted and searched for an XCFramework"""
+    env = unittest.begin(ctx)
+
+    # The extract dir mirrors the archive's relative path, so archives that
+    # share a basename in different directories do not collide.
+    tests = [
+        struct(zip_path = "MyBin.zip", exp_root = "_rspm_local_bin/MyBin"),
+        struct(zip_path = "A/MyBin.zip", exp_root = "_rspm_local_bin/A/MyBin"),
+        struct(zip_path = "B/MyBin.zip", exp_root = "_rspm_local_bin/B/MyBin"),
+    ]
+    for t in tests:
+        extract_calls = []
+        repository_ctx = _new_xcframework_stub(
+            root = t.exp_root,
+            zip_path = t.zip_path,
+            is_dir = False,
+            extract_calls = extract_calls,
+        )
+        result = repo_rules.artifact_infos_from_path(
+            repository_ctx,
+            t.zip_path,
+        )
+
+        exp_calls = [struct(archive = t.zip_path, output = t.exp_root)]
+        asserts.equals(env, exp_calls, extract_calls, t.zip_path)
+        asserts.equals(
+            env,
+            [t.exp_root + "/MyBin.xcframework"],
+            [info.path for info in result],
+            t.zip_path,
+        )
+
+    return unittest.end(env)
+
+artifact_infos_from_path_local_zip_test = unittest.make(
+    _artifact_infos_from_path_local_zip_test,
+)
+
+def _artifact_infos_from_path_downloaded_zip_test(ctx):
+    """a downloaded artifact directory named *.zip is not extracted again"""
+    env = unittest.begin(ctx)
+
+    extract_calls = []
+    zip_dir = "artifacts/MyBin.zip"
+    repository_ctx = _new_xcframework_stub(
+        root = zip_dir,
+        zip_path = zip_dir,
+        is_dir = True,
+        extract_calls = extract_calls,
+    )
+    result = repo_rules.artifact_infos_from_path(repository_ctx, zip_dir)
+
+    asserts.equals(env, [], extract_calls)
+    asserts.equals(
+        env,
+        [zip_dir + "/MyBin.xcframework"],
+        [info.path for info in result],
+    )
+
+    return unittest.end(env)
+
+artifact_infos_from_path_downloaded_zip_test = unittest.make(
+    _artifact_infos_from_path_downloaded_zip_test,
+)
+
 def repo_rules_test_suite():
     return unittest.suite(
         "repo_rules_tests",
+        artifact_infos_from_path_downloaded_zip_test,
+        artifact_infos_from_path_local_zip_test,
         download_artifacts_test,
         gen_build_files_with_build_file_test,
         gen_build_files_without_build_file_test,
