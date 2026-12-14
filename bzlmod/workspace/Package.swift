@@ -9,19 +9,12 @@ let package = Package(
     ],
     dependencies: [
         .package(url: "https://github.com/apple/swift-argument-parser", from: "1.8.2"),
-        // swift-log 1.9.0+ declares swift-tools-version >= 6.1, which the
-        // BCR macOS Buildkite runner's installed Swift (6.0.x) cannot parse.
-        // Pin to 1.8.0, whose manifest declares swift-tools-version 6.0 and is
-        // readable on the runner. Relax the pin once BCR's runner ships
-        // Swift >= 6.2.
-        .package(url: "https://github.com/apple/swift-log", exact: "1.8.0"),
     ],
     targets: [
         .executableTarget(
             name: "MyExecutable",
             dependencies: [
                 .product(name: "ArgumentParser", package: "swift-argument-parser"),
-                .product(name: "Logging", package: "swift-log"),
                 "MyLibrary",
             ],
             path: "Sources/MyExecutable",

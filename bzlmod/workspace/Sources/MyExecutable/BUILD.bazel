@@ -9,7 +9,6 @@ swift_binary(
     deps = [
         "//Sources/MyLibrary",
         "@swiftpkg_swift_argument_parser//:ArgumentParser",
-        "@swiftpkg_swift_log//:Logging",
     ],
 )
 
