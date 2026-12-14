@@ -93,6 +93,7 @@
         "Image/Filter.swift",
         "Image/GIFAnimatedImage.swift",
         "Image/GraphicsContext.swift",
+        "Image/HighDynamicRange.swift",
         "Image/Image.swift",
         "Image/ImageDrawing.swift",
         "Image/ImageFormat.swift",

@@ -59,7 +59,7 @@ class ExampleLinkPaymentCheckoutViewController: UIViewController {
                 if self.deferredSwitch.isOn {
                     let intentConfiguration = PaymentSheet
                         .IntentConfiguration(
-                            mode: .payment(amount: 100, currency: "usd"),
+                            mode: .payment(amount: 100, currency: "usd", captureMethod: .automatic),
                             paymentMethodTypes: ["link"]
                         ) { [weak self] paymentMethod, shouldSavePaymentMethod, intentCreationCallback in
                             self?.handleDeferredIntent(clientSecret: paymentIntentClientSecret,

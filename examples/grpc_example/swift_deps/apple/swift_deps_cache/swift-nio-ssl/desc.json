@@ -111,10 +111,12 @@
       "sources" : [
         "ByteBufferBIOTest.swift",
         "CertificateVerificationTests.swift",
+        "ClientHelloTests.swift",
         "ClientSNITests.swift",
         "CustomPrivateKeyTests.swift",
         "IdentityVerificationTest.swift",
         "NIOSSLALPNTest.swift",
+        "NIOSSLClientHandlerTests.swift",
         "NIOSSLIntegrationTest.swift",
         "NIOSSLSecureBytesTests.swift",
         "NIOSSLTestHelpers.swift",
@@ -125,6 +127,11 @@
         "SSLPKCS12BundleTest.swift",
         "SSLPrivateKeyTests.swift",
         "SecurityFrameworkVerificationTests.swift",
+        "TLS13PreSharedKeyClientTests.swift",
+        "TLS13PreSharedKeyConfigurationTests.swift",
+        "TLS13PreSharedKeyStateMachineTests.swift",
+        "TLS13PreSharedKeyTestHelpers.swift",
+        "TLS13PreSharedKeyTests.swift",
         "TLS13RecordObserver.swift",
         "TLSConfigurationTest.swift",
         "UnsafeTransfer.swift",
@@ -212,6 +219,7 @@
       "sources" : [
         "AndroidCABundle.swift",
         "ByteBufferBIO.swift",
+        "ClientHello.swift",
         "CustomPrivateKey.swift",
         "FreeBSDCABundle.swift",
         "IdentityVerification.swift",
@@ -240,6 +248,8 @@
         "SwiftCrypto/RNG.swift",
         "SwiftCrypto/SafeCompare.swift",
         "SwiftCrypto/Zeroization.swift",
+        "TLS13PreSharedKey.swift",
+        "TLS13PreSharedKeyStateMachine.swift",
         "TLSConfiguration.swift",
         "UniversalBootstrapSupport.swift",
         "UnsafeKeyAndChainTarget.swift"
@@ -359,6 +369,7 @@
         "crypto/cpu_intel.cc",
         "crypto/crypto.cc",
         "crypto/curve25519/asm/x25519-asm-arm.S",
+        "crypto/curve25519/cpace.cc",
         "crypto/curve25519/curve25519.cc",
         "crypto/curve25519/curve25519_64_adx.cc",
         "crypto/curve25519/spake25519.cc",
@@ -366,6 +377,7 @@
         "crypto/dh/dh_asn1.cc",
         "crypto/dh/params.cc",
         "crypto/digest/digest_extra.cc",
+        "crypto/digest/p_keccak.cc",
         "crypto/dsa/dsa.cc",
         "crypto/dsa/dsa_asn1.cc",
         "crypto/ec/ec_asn1.cc",
@@ -388,6 +400,7 @@
         "crypto/evp/p_mldsa.cc",
         "crypto/evp/p_mlkem.cc",
         "crypto/evp/p_rsa.cc",
+        "crypto/evp/p_slhdsa.cc",
         "crypto/evp/p_x25519.cc",
         "crypto/evp/p_xwing.cc",
         "crypto/evp/pbkdf.cc",
@@ -691,5 +704,5 @@
       "type" : "library"
     }
   ],
-  "tools_version" : "6.1"
+  "tools_version" : "6.2"
 }

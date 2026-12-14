@@ -1,0 +1,69 @@
+{
+  "cxx_language_standard" : "c++1z",
+  "dependencies" : [
+
+  ],
+  "manifest_display_name" : "msgpack",
+  "name" : "msgpack",
+  "path" : "./",
+  "platforms" : [
+    {
+      "name" : "macos",
+      "version" : "10.11"
+    },
+    {
+      "name" : "ios",
+      "version" : "9.0"
+    },
+    {
+      "name" : "tvos",
+      "version" : "9.0"
+    },
+    {
+      "name" : "watchos",
+      "version" : "4.0"
+    }
+  ],
+  "products" : [
+    {
+      "name" : "msgpack",
+      "targets" : [
+        "msgpack"
+      ],
+      "type" : {
+        "library" : [
+          "automatic"
+        ]
+      }
+    }
+  ],
+  "targets" : [
+    {
+      "c99name" : "msgpack",
+      "module_type" : "ClangTarget",
+      "name" : "msgpack",
+      "path" : ".",
+      "product_memberships" : [
+        "msgpack"
+      ],
+      "sources" : [
+        "Pod/Classes/MessagePackPacker.m",
+        "Pod/Classes/MessagePackParser+Streaming.m",
+        "Pod/Classes/MessagePackParser.m",
+        "Pod/Classes/NSArray+MessagePack.m",
+        "Pod/Classes/NSData+MessagePack.m",
+        "Pod/Classes/NSDictionary+MessagePack.m",
+        "Pod/Classes/NSNull+MessagePack.m",
+        "Pod/Classes/NSNumber+MessagePack.m",
+        "Pod/Classes/NSString+MessagePack.m",
+        "Pod/Classes/msgpack_src/objectc.c",
+        "Pod/Classes/msgpack_src/unpack.c",
+        "Pod/Classes/msgpack_src/version.c",
+        "Pod/Classes/msgpack_src/vrefbuffer.c",
+        "Pod/Classes/msgpack_src/zone.c"
+      ],
+      "type" : "library"
+    }
+  ],
+  "tools_version" : "5.1"
+}

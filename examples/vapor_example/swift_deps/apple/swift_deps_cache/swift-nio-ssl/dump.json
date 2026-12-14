@@ -118,7 +118,7 @@
 
       ],
       "exclude" : [
-
+        "CMakeLists.txt"
       ],
       "name" : "CNIOBoringSSL",
       "packageAccess" : true,
@@ -249,7 +249,7 @@
         }
       ],
       "exclude" : [
-
+        "CMakeLists.txt"
       ],
       "name" : "CNIOBoringSSLShims",
       "packageAccess" : true,
@@ -324,7 +324,7 @@
         }
       ],
       "exclude" : [
-
+        "CMakeLists.txt"
       ],
       "name" : "NIOSSL",
       "packageAccess" : true,
@@ -339,6 +339,14 @@
         }
       ],
       "settings" : [
+        {
+          "kind" : {
+            "enableExperimentalFeature" : {
+              "_0" : "Lifetimes"
+            }
+          },
+          "tool" : "swift"
+        },
         {
           "kind" : {
             "enableUpcomingFeature" : {
@@ -588,7 +596,7 @@
     }
   ],
   "toolsVersion" : {
-    "_version" : "6.1.0"
+    "_version" : "6.2.0"
   },
   "traits" : [
 

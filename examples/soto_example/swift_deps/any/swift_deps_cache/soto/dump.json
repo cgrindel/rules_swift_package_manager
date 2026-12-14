@@ -155,6 +155,20 @@
       }
     },
     {
+      "name" : "SotoAPIPortal",
+      "settings" : [
+
+      ],
+      "targets" : [
+        "SotoAPIPortal"
+      ],
+      "type" : {
+        "library" : [
+          "automatic"
+        ]
+      }
+    },
+    {
       "name" : "SotoARCRegionSwitch",
       "settings" : [
 
@@ -175,6 +189,20 @@
       ],
       "targets" : [
         "SotoARCZonalShift"
+      ],
+      "type" : {
+        "library" : [
+          "automatic"
+        ]
+      }
+    },
+    {
+      "name" : "SotoAbuseSignal",
+      "settings" : [
+
+      ],
+      "targets" : [
+        "SotoAbuseSignal"
       ],
       "type" : {
         "library" : [
@@ -217,6 +245,34 @@
       ],
       "targets" : [
         "SotoAccountAccess"
+      ],
+      "type" : {
+        "library" : [
+          "automatic"
+        ]
+      }
+    },
+    {
+      "name" : "SotoAccountAccessRuntime",
+      "settings" : [
+
+      ],
+      "targets" : [
+        "SotoAccountAccessRuntime"
+      ],
+      "type" : {
+        "library" : [
+          "automatic"
+        ]
+      }
+    },
+    {
+      "name" : "SotoAgentDiscovery",
+      "settings" : [
+
+      ],
+      "targets" : [
+        "SotoAgentDiscovery"
       ],
       "type" : {
         "library" : [
@@ -295,6 +351,20 @@
       }
     },
     {
+      "name" : "SotoAmplifyGen3",
+      "settings" : [
+
+      ],
+      "targets" : [
+        "SotoAmplifyGen3"
+      ],
+      "type" : {
+        "library" : [
+          "automatic"
+        ]
+      }
+    },
+    {
       "name" : "SotoAmplifyUIBuilder",
       "settings" : [
 
@@ -351,6 +421,20 @@
       }
     },
     {
+      "name" : "SotoAppConfigCloudExtension",
+      "settings" : [
+
+      ],
+      "targets" : [
+        "SotoAppConfigCloudExtension"
+      ],
+      "type" : {
+        "library" : [
+          "automatic"
+        ]
+      }
+    },
+    {
       "name" : "SotoAppConfigData",
       "settings" : [
 
@@ -399,6 +483,20 @@
       ],
       "targets" : [
         "SotoAppMesh"
+      ],
+      "type" : {
+        "library" : [
+          "automatic"
+        ]
+      }
+    },
+    {
+      "name" : "SotoAppMonetization",
+      "settings" : [
+
+      ],
+      "targets" : [
+        "SotoAppMonetization"
       ],
       "type" : {
         "library" : [
@@ -679,6 +777,20 @@
       ],
       "targets" : [
         "SotoBackup"
+      ],
+      "type" : {
+        "library" : [
+          "automatic"
+        ]
+      }
+    },
+    {
+      "name" : "SotoBackupExternal",
+      "settings" : [
+
+      ],
+      "targets" : [
+        "SotoBackupExternal"
       ],
       "type" : {
         "library" : [
@@ -1057,6 +1169,20 @@
       ],
       "targets" : [
         "SotoCloudDirectory"
+      ],
+      "type" : {
+        "library" : [
+          "automatic"
+        ]
+      }
+    },
+    {
+      "name" : "SotoCloudExtensions",
+      "settings" : [
+
+      ],
+      "targets" : [
+        "SotoCloudExtensions"
       ],
       "type" : {
         "library" : [
@@ -1611,6 +1737,34 @@
       }
     },
     {
+      "name" : "SotoConnectScheduling",
+      "settings" : [
+
+      ],
+      "targets" : [
+        "SotoConnectScheduling"
+      ],
+      "type" : {
+        "library" : [
+          "automatic"
+        ]
+      }
+    },
+    {
+      "name" : "SotoContinuum",
+      "settings" : [
+
+      ],
+      "targets" : [
+        "SotoContinuum"
+      ],
+      "type" : {
+        "library" : [
+          "automatic"
+        ]
+      }
+    },
+    {
       "name" : "SotoControlCatalog",
       "settings" : [
 
@@ -1673,6 +1827,34 @@
       ],
       "targets" : [
         "SotoCostOptimizationHub"
+      ],
+      "type" : {
+        "library" : [
+          "automatic"
+        ]
+      }
+    },
+    {
+      "name" : "SotoCredentialBroker",
+      "settings" : [
+
+      ],
+      "targets" : [
+        "SotoCredentialBroker"
+      ],
+      "type" : {
+        "library" : [
+          "automatic"
+        ]
+      }
+    },
+    {
+      "name" : "SotoCredentialBrokerControl",
+      "settings" : [
+
+      ],
+      "targets" : [
+        "SotoCredentialBrokerControl"
       ],
       "type" : {
         "library" : [
@@ -2255,6 +2437,20 @@
       }
     },
     {
+      "name" : "SotoEndUserMessaging",
+      "settings" : [
+
+      ],
+      "targets" : [
+        "SotoEndUserMessaging"
+      ],
+      "type" : {
+        "library" : [
+          "automatic"
+        ]
+      }
+    },
+    {
       "name" : "SotoEntityResolution",
       "settings" : [
 
@@ -2331,34 +2527,6 @@
       ],
       "targets" : [
         "SotoFSx"
-      ],
-      "type" : {
-        "library" : [
-          "automatic"
-        ]
-      }
-    },
-    {
-      "name" : "SotoFinspace",
-      "settings" : [
-
-      ],
-      "targets" : [
-        "SotoFinspace"
-      ],
-      "type" : {
-        "library" : [
-          "automatic"
-        ]
-      }
-    },
-    {
-      "name" : "SotoFinspaceData",
-      "settings" : [
-
-      ],
-      "targets" : [
-        "SotoFinspaceData"
       ],
       "type" : {
         "library" : [
@@ -3241,6 +3409,20 @@
       ],
       "targets" : [
         "SotoLambdaMicrovms"
+      ],
+      "type" : {
+        "library" : [
+          "automatic"
+        ]
+      }
+    },
+    {
+      "name" : "SotoLambdaWeb",
+      "settings" : [
+
+      ],
+      "targets" : [
+        "SotoLambdaWeb"
       ],
       "type" : {
         "library" : [
@@ -4145,6 +4327,20 @@
       }
     },
     {
+      "name" : "SotoOpenSearchMemory",
+      "settings" : [
+
+      ],
+      "targets" : [
+        "SotoOpenSearchMemory"
+      ],
+      "type" : {
+        "library" : [
+          "automatic"
+        ]
+      }
+    },
+    {
       "name" : "SotoOpenSearchServerless",
       "settings" : [
 
@@ -4229,6 +4425,20 @@
       }
     },
     {
+      "name" : "SotoPartnerCentralAnalytics",
+      "settings" : [
+
+      ],
+      "targets" : [
+        "SotoPartnerCentralAnalytics"
+      ],
+      "type" : {
+        "library" : [
+          "automatic"
+        ]
+      }
+    },
+    {
       "name" : "SotoPartnerCentralBenefits",
       "settings" : [
 
@@ -4291,6 +4501,20 @@
       ],
       "targets" : [
         "SotoPaymentCryptographyData"
+      ],
+      "type" : {
+        "library" : [
+          "automatic"
+        ]
+      }
+    },
+    {
+      "name" : "SotoPayments",
+      "settings" : [
+
+      ],
+      "targets" : [
+        "SotoPayments"
       ],
       "type" : {
         "library" : [
@@ -5237,12 +5461,40 @@
       }
     },
     {
+      "name" : "SotoSageMakerGatewayRuntime",
+      "settings" : [
+
+      ],
+      "targets" : [
+        "SotoSageMakerGatewayRuntime"
+      ],
+      "type" : {
+        "library" : [
+          "automatic"
+        ]
+      }
+    },
+    {
       "name" : "SotoSageMakerGeospatial",
       "settings" : [
 
       ],
       "targets" : [
         "SotoSageMakerGeospatial"
+      ],
+      "type" : {
+        "library" : [
+          "automatic"
+        ]
+      }
+    },
+    {
+      "name" : "SotoSageMakerInferenceRouterRuntime",
+      "settings" : [
+
+      ],
+      "targets" : [
+        "SotoSageMakerInferenceRouterRuntime"
       ],
       "type" : {
         "library" : [
@@ -5285,6 +5537,20 @@
       ],
       "targets" : [
         "SotoSageMakerRuntimeHTTP2"
+      ],
+      "type" : {
+        "library" : [
+          "automatic"
+        ]
+      }
+    },
+    {
+      "name" : "SotoSageMakerTrainingSessionRuntime",
+      "settings" : [
+
+      ],
+      "targets" : [
+        "SotoSageMakerTrainingSessionRuntime"
       ],
       "type" : {
         "library" : [
@@ -5797,20 +6063,6 @@
       }
     },
     {
-      "name" : "SotoTnb",
-      "settings" : [
-
-      ],
-      "targets" : [
-        "SotoTnb"
-      ],
-      "type" : {
-        "library" : [
-          "automatic"
-        ]
-      }
-    },
-    {
       "name" : "SotoTranscribe",
       "settings" : [
 
@@ -6278,6 +6530,38 @@
       "exclude" : [
 
       ],
+      "name" : "SotoAPIPortal",
+      "packageAccess" : true,
+      "path" : "./Sources/Soto/Services/APIPortal",
+      "resources" : [
+
+      ],
+      "settings" : [
+        {
+          "kind" : {
+            "enableExperimentalFeature" : {
+              "_0" : "StrictConcurrency=complete"
+            }
+          },
+          "tool" : "swift"
+        }
+      ],
+      "type" : "regular"
+    },
+    {
+      "dependencies" : [
+        {
+          "product" : [
+            "SotoCore",
+            "soto-core",
+            null,
+            null
+          ]
+        }
+      ],
+      "exclude" : [
+
+      ],
       "name" : "SotoARCRegionSwitch",
       "packageAccess" : true,
       "path" : "./Sources/Soto/Services/ARCRegionSwitch",
@@ -6313,6 +6597,38 @@
       "name" : "SotoARCZonalShift",
       "packageAccess" : true,
       "path" : "./Sources/Soto/Services/ARCZonalShift",
+      "resources" : [
+
+      ],
+      "settings" : [
+        {
+          "kind" : {
+            "enableExperimentalFeature" : {
+              "_0" : "StrictConcurrency=complete"
+            }
+          },
+          "tool" : "swift"
+        }
+      ],
+      "type" : "regular"
+    },
+    {
+      "dependencies" : [
+        {
+          "product" : [
+            "SotoCore",
+            "soto-core",
+            null,
+            null
+          ]
+        }
+      ],
+      "exclude" : [
+
+      ],
+      "name" : "SotoAbuseSignal",
+      "packageAccess" : true,
+      "path" : "./Sources/Soto/Services/AbuseSignal",
       "resources" : [
 
       ],
@@ -6409,6 +6725,70 @@
       "name" : "SotoAccountAccess",
       "packageAccess" : true,
       "path" : "./Sources/Soto/Services/AccountAccess",
+      "resources" : [
+
+      ],
+      "settings" : [
+        {
+          "kind" : {
+            "enableExperimentalFeature" : {
+              "_0" : "StrictConcurrency=complete"
+            }
+          },
+          "tool" : "swift"
+        }
+      ],
+      "type" : "regular"
+    },
+    {
+      "dependencies" : [
+        {
+          "product" : [
+            "SotoCore",
+            "soto-core",
+            null,
+            null
+          ]
+        }
+      ],
+      "exclude" : [
+
+      ],
+      "name" : "SotoAccountAccessRuntime",
+      "packageAccess" : true,
+      "path" : "./Sources/Soto/Services/AccountAccessRuntime",
+      "resources" : [
+
+      ],
+      "settings" : [
+        {
+          "kind" : {
+            "enableExperimentalFeature" : {
+              "_0" : "StrictConcurrency=complete"
+            }
+          },
+          "tool" : "swift"
+        }
+      ],
+      "type" : "regular"
+    },
+    {
+      "dependencies" : [
+        {
+          "product" : [
+            "SotoCore",
+            "soto-core",
+            null,
+            null
+          ]
+        }
+      ],
+      "exclude" : [
+
+      ],
+      "name" : "SotoAgentDiscovery",
+      "packageAccess" : true,
+      "path" : "./Sources/Soto/Services/AgentDiscovery",
       "resources" : [
 
       ],
@@ -6598,6 +6978,38 @@
       "exclude" : [
 
       ],
+      "name" : "SotoAmplifyGen3",
+      "packageAccess" : true,
+      "path" : "./Sources/Soto/Services/AmplifyGen3",
+      "resources" : [
+
+      ],
+      "settings" : [
+        {
+          "kind" : {
+            "enableExperimentalFeature" : {
+              "_0" : "StrictConcurrency=complete"
+            }
+          },
+          "tool" : "swift"
+        }
+      ],
+      "type" : "regular"
+    },
+    {
+      "dependencies" : [
+        {
+          "product" : [
+            "SotoCore",
+            "soto-core",
+            null,
+            null
+          ]
+        }
+      ],
+      "exclude" : [
+
+      ],
       "name" : "SotoAmplifyUIBuilder",
       "packageAccess" : true,
       "path" : "./Sources/Soto/Services/AmplifyUIBuilder",
@@ -6726,6 +7138,38 @@
       "exclude" : [
 
       ],
+      "name" : "SotoAppConfigCloudExtension",
+      "packageAccess" : true,
+      "path" : "./Sources/Soto/Services/AppConfigCloudExtension",
+      "resources" : [
+
+      ],
+      "settings" : [
+        {
+          "kind" : {
+            "enableExperimentalFeature" : {
+              "_0" : "StrictConcurrency=complete"
+            }
+          },
+          "tool" : "swift"
+        }
+      ],
+      "type" : "regular"
+    },
+    {
+      "dependencies" : [
+        {
+          "product" : [
+            "SotoCore",
+            "soto-core",
+            null,
+            null
+          ]
+        }
+      ],
+      "exclude" : [
+
+      ],
       "name" : "SotoAppConfigData",
       "packageAccess" : true,
       "path" : "./Sources/Soto/Services/AppConfigData",
@@ -6825,6 +7269,38 @@
       "name" : "SotoAppMesh",
       "packageAccess" : true,
       "path" : "./Sources/Soto/Services/AppMesh",
+      "resources" : [
+
+      ],
+      "settings" : [
+        {
+          "kind" : {
+            "enableExperimentalFeature" : {
+              "_0" : "StrictConcurrency=complete"
+            }
+          },
+          "tool" : "swift"
+        }
+      ],
+      "type" : "regular"
+    },
+    {
+      "dependencies" : [
+        {
+          "product" : [
+            "SotoCore",
+            "soto-core",
+            null,
+            null
+          ]
+        }
+      ],
+      "exclude" : [
+
+      ],
+      "name" : "SotoAppMonetization",
+      "packageAccess" : true,
+      "path" : "./Sources/Soto/Services/AppMonetization",
       "resources" : [
 
       ],
@@ -7465,6 +7941,38 @@
       "name" : "SotoBackup",
       "packageAccess" : true,
       "path" : "./Sources/Soto/Services/Backup",
+      "resources" : [
+
+      ],
+      "settings" : [
+        {
+          "kind" : {
+            "enableExperimentalFeature" : {
+              "_0" : "StrictConcurrency=complete"
+            }
+          },
+          "tool" : "swift"
+        }
+      ],
+      "type" : "regular"
+    },
+    {
+      "dependencies" : [
+        {
+          "product" : [
+            "SotoCore",
+            "soto-core",
+            null,
+            null
+          ]
+        }
+      ],
+      "exclude" : [
+
+      ],
+      "name" : "SotoBackupExternal",
+      "packageAccess" : true,
+      "path" : "./Sources/Soto/Services/BackupExternal",
       "resources" : [
 
       ],
@@ -8329,6 +8837,38 @@
       "name" : "SotoCloudDirectory",
       "packageAccess" : true,
       "path" : "./Sources/Soto/Services/CloudDirectory",
+      "resources" : [
+
+      ],
+      "settings" : [
+        {
+          "kind" : {
+            "enableExperimentalFeature" : {
+              "_0" : "StrictConcurrency=complete"
+            }
+          },
+          "tool" : "swift"
+        }
+      ],
+      "type" : "regular"
+    },
+    {
+      "dependencies" : [
+        {
+          "product" : [
+            "SotoCore",
+            "soto-core",
+            null,
+            null
+          ]
+        }
+      ],
+      "exclude" : [
+
+      ],
+      "name" : "SotoCloudExtensions",
+      "packageAccess" : true,
+      "path" : "./Sources/Soto/Services/CloudExtensions",
       "resources" : [
 
       ],
@@ -9606,6 +10146,70 @@
       "exclude" : [
 
       ],
+      "name" : "SotoConnectScheduling",
+      "packageAccess" : true,
+      "path" : "./Sources/Soto/Services/ConnectScheduling",
+      "resources" : [
+
+      ],
+      "settings" : [
+        {
+          "kind" : {
+            "enableExperimentalFeature" : {
+              "_0" : "StrictConcurrency=complete"
+            }
+          },
+          "tool" : "swift"
+        }
+      ],
+      "type" : "regular"
+    },
+    {
+      "dependencies" : [
+        {
+          "product" : [
+            "SotoCore",
+            "soto-core",
+            null,
+            null
+          ]
+        }
+      ],
+      "exclude" : [
+
+      ],
+      "name" : "SotoContinuum",
+      "packageAccess" : true,
+      "path" : "./Sources/Soto/Services/Continuum",
+      "resources" : [
+
+      ],
+      "settings" : [
+        {
+          "kind" : {
+            "enableExperimentalFeature" : {
+              "_0" : "StrictConcurrency=complete"
+            }
+          },
+          "tool" : "swift"
+        }
+      ],
+      "type" : "regular"
+    },
+    {
+      "dependencies" : [
+        {
+          "product" : [
+            "SotoCore",
+            "soto-core",
+            null,
+            null
+          ]
+        }
+      ],
+      "exclude" : [
+
+      ],
       "name" : "SotoControlCatalog",
       "packageAccess" : true,
       "path" : "./Sources/Soto/Services/ControlCatalog",
@@ -9737,6 +10341,70 @@
       "name" : "SotoCostOptimizationHub",
       "packageAccess" : true,
       "path" : "./Sources/Soto/Services/CostOptimizationHub",
+      "resources" : [
+
+      ],
+      "settings" : [
+        {
+          "kind" : {
+            "enableExperimentalFeature" : {
+              "_0" : "StrictConcurrency=complete"
+            }
+          },
+          "tool" : "swift"
+        }
+      ],
+      "type" : "regular"
+    },
+    {
+      "dependencies" : [
+        {
+          "product" : [
+            "SotoCore",
+            "soto-core",
+            null,
+            null
+          ]
+        }
+      ],
+      "exclude" : [
+
+      ],
+      "name" : "SotoCredentialBroker",
+      "packageAccess" : true,
+      "path" : "./Sources/Soto/Services/CredentialBroker",
+      "resources" : [
+
+      ],
+      "settings" : [
+        {
+          "kind" : {
+            "enableExperimentalFeature" : {
+              "_0" : "StrictConcurrency=complete"
+            }
+          },
+          "tool" : "swift"
+        }
+      ],
+      "type" : "regular"
+    },
+    {
+      "dependencies" : [
+        {
+          "product" : [
+            "SotoCore",
+            "soto-core",
+            null,
+            null
+          ]
+        }
+      ],
+      "exclude" : [
+
+      ],
+      "name" : "SotoCredentialBrokerControl",
+      "packageAccess" : true,
+      "path" : "./Sources/Soto/Services/CredentialBrokerControl",
       "resources" : [
 
       ],
@@ -11078,6 +11746,38 @@
       "exclude" : [
 
       ],
+      "name" : "SotoEndUserMessaging",
+      "packageAccess" : true,
+      "path" : "./Sources/Soto/Services/EndUserMessaging",
+      "resources" : [
+
+      ],
+      "settings" : [
+        {
+          "kind" : {
+            "enableExperimentalFeature" : {
+              "_0" : "StrictConcurrency=complete"
+            }
+          },
+          "tool" : "swift"
+        }
+      ],
+      "type" : "regular"
+    },
+    {
+      "dependencies" : [
+        {
+          "product" : [
+            "SotoCore",
+            "soto-core",
+            null,
+            null
+          ]
+        }
+      ],
+      "exclude" : [
+
+      ],
       "name" : "SotoEntityResolution",
       "packageAccess" : true,
       "path" : "./Sources/Soto/Services/EntityResolution",
@@ -11241,70 +11941,6 @@
       "name" : "SotoFSx",
       "packageAccess" : true,
       "path" : "./Sources/Soto/Services/FSx",
-      "resources" : [
-
-      ],
-      "settings" : [
-        {
-          "kind" : {
-            "enableExperimentalFeature" : {
-              "_0" : "StrictConcurrency=complete"
-            }
-          },
-          "tool" : "swift"
-        }
-      ],
-      "type" : "regular"
-    },
-    {
-      "dependencies" : [
-        {
-          "product" : [
-            "SotoCore",
-            "soto-core",
-            null,
-            null
-          ]
-        }
-      ],
-      "exclude" : [
-
-      ],
-      "name" : "SotoFinspace",
-      "packageAccess" : true,
-      "path" : "./Sources/Soto/Services/Finspace",
-      "resources" : [
-
-      ],
-      "settings" : [
-        {
-          "kind" : {
-            "enableExperimentalFeature" : {
-              "_0" : "StrictConcurrency=complete"
-            }
-          },
-          "tool" : "swift"
-        }
-      ],
-      "type" : "regular"
-    },
-    {
-      "dependencies" : [
-        {
-          "product" : [
-            "SotoCore",
-            "soto-core",
-            null,
-            null
-          ]
-        }
-      ],
-      "exclude" : [
-
-      ],
-      "name" : "SotoFinspaceData",
-      "packageAccess" : true,
-      "path" : "./Sources/Soto/Services/FinspaceData",
       "resources" : [
 
       ],
@@ -13321,6 +13957,38 @@
       "name" : "SotoLambdaMicrovms",
       "packageAccess" : true,
       "path" : "./Sources/Soto/Services/LambdaMicrovms",
+      "resources" : [
+
+      ],
+      "settings" : [
+        {
+          "kind" : {
+            "enableExperimentalFeature" : {
+              "_0" : "StrictConcurrency=complete"
+            }
+          },
+          "tool" : "swift"
+        }
+      ],
+      "type" : "regular"
+    },
+    {
+      "dependencies" : [
+        {
+          "product" : [
+            "SotoCore",
+            "soto-core",
+            null,
+            null
+          ]
+        }
+      ],
+      "exclude" : [
+
+      ],
+      "name" : "SotoLambdaWeb",
+      "packageAccess" : true,
+      "path" : "./Sources/Soto/Services/LambdaWeb",
       "resources" : [
 
       ],
@@ -15398,6 +16066,38 @@
       "exclude" : [
 
       ],
+      "name" : "SotoOpenSearchMemory",
+      "packageAccess" : true,
+      "path" : "./Sources/Soto/Services/OpenSearchMemory",
+      "resources" : [
+
+      ],
+      "settings" : [
+        {
+          "kind" : {
+            "enableExperimentalFeature" : {
+              "_0" : "StrictConcurrency=complete"
+            }
+          },
+          "tool" : "swift"
+        }
+      ],
+      "type" : "regular"
+    },
+    {
+      "dependencies" : [
+        {
+          "product" : [
+            "SotoCore",
+            "soto-core",
+            null,
+            null
+          ]
+        }
+      ],
+      "exclude" : [
+
+      ],
       "name" : "SotoOpenSearchServerless",
       "packageAccess" : true,
       "path" : "./Sources/Soto/Services/OpenSearchServerless",
@@ -15590,6 +16290,38 @@
       "exclude" : [
 
       ],
+      "name" : "SotoPartnerCentralAnalytics",
+      "packageAccess" : true,
+      "path" : "./Sources/Soto/Services/PartnerCentralAnalytics",
+      "resources" : [
+
+      ],
+      "settings" : [
+        {
+          "kind" : {
+            "enableExperimentalFeature" : {
+              "_0" : "StrictConcurrency=complete"
+            }
+          },
+          "tool" : "swift"
+        }
+      ],
+      "type" : "regular"
+    },
+    {
+      "dependencies" : [
+        {
+          "product" : [
+            "SotoCore",
+            "soto-core",
+            null,
+            null
+          ]
+        }
+      ],
+      "exclude" : [
+
+      ],
       "name" : "SotoPartnerCentralBenefits",
       "packageAccess" : true,
       "path" : "./Sources/Soto/Services/PartnerCentralBenefits",
@@ -15721,6 +16453,38 @@
       "name" : "SotoPaymentCryptographyData",
       "packageAccess" : true,
       "path" : "./Sources/Soto/Services/PaymentCryptographyData",
+      "resources" : [
+
+      ],
+      "settings" : [
+        {
+          "kind" : {
+            "enableExperimentalFeature" : {
+              "_0" : "StrictConcurrency=complete"
+            }
+          },
+          "tool" : "swift"
+        }
+      ],
+      "type" : "regular"
+    },
+    {
+      "dependencies" : [
+        {
+          "product" : [
+            "SotoCore",
+            "soto-core",
+            null,
+            null
+          ]
+        }
+      ],
+      "exclude" : [
+
+      ],
+      "name" : "SotoPayments",
+      "packageAccess" : true,
+      "path" : "./Sources/Soto/Services/Payments",
       "resources" : [
 
       ],
@@ -17894,9 +18658,73 @@
       "exclude" : [
 
       ],
+      "name" : "SotoSageMakerGatewayRuntime",
+      "packageAccess" : true,
+      "path" : "./Sources/Soto/Services/SageMakerGatewayRuntime",
+      "resources" : [
+
+      ],
+      "settings" : [
+        {
+          "kind" : {
+            "enableExperimentalFeature" : {
+              "_0" : "StrictConcurrency=complete"
+            }
+          },
+          "tool" : "swift"
+        }
+      ],
+      "type" : "regular"
+    },
+    {
+      "dependencies" : [
+        {
+          "product" : [
+            "SotoCore",
+            "soto-core",
+            null,
+            null
+          ]
+        }
+      ],
+      "exclude" : [
+
+      ],
       "name" : "SotoSageMakerGeospatial",
       "packageAccess" : true,
       "path" : "./Sources/Soto/Services/SageMakerGeospatial",
+      "resources" : [
+
+      ],
+      "settings" : [
+        {
+          "kind" : {
+            "enableExperimentalFeature" : {
+              "_0" : "StrictConcurrency=complete"
+            }
+          },
+          "tool" : "swift"
+        }
+      ],
+      "type" : "regular"
+    },
+    {
+      "dependencies" : [
+        {
+          "product" : [
+            "SotoCore",
+            "soto-core",
+            null,
+            null
+          ]
+        }
+      ],
+      "exclude" : [
+
+      ],
+      "name" : "SotoSageMakerInferenceRouterRuntime",
+      "packageAccess" : true,
+      "path" : "./Sources/Soto/Services/SageMakerInferenceRouterRuntime",
       "resources" : [
 
       ],
@@ -17993,6 +18821,38 @@
       "name" : "SotoSageMakerRuntimeHTTP2",
       "packageAccess" : true,
       "path" : "./Sources/Soto/Services/SageMakerRuntimeHTTP2",
+      "resources" : [
+
+      ],
+      "settings" : [
+        {
+          "kind" : {
+            "enableExperimentalFeature" : {
+              "_0" : "StrictConcurrency=complete"
+            }
+          },
+          "tool" : "swift"
+        }
+      ],
+      "type" : "regular"
+    },
+    {
+      "dependencies" : [
+        {
+          "product" : [
+            "SotoCore",
+            "soto-core",
+            null,
+            null
+          ]
+        }
+      ],
+      "exclude" : [
+
+      ],
+      "name" : "SotoSageMakerTrainingSessionRuntime",
+      "packageAccess" : true,
+      "path" : "./Sources/Soto/Services/SageMakerTrainingSessionRuntime",
       "resources" : [
 
       ],
@@ -19145,38 +20005,6 @@
       "name" : "SotoTimestreamWrite",
       "packageAccess" : true,
       "path" : "./Sources/Soto/Services/TimestreamWrite",
-      "resources" : [
-
-      ],
-      "settings" : [
-        {
-          "kind" : {
-            "enableExperimentalFeature" : {
-              "_0" : "StrictConcurrency=complete"
-            }
-          },
-          "tool" : "swift"
-        }
-      ],
-      "type" : "regular"
-    },
-    {
-      "dependencies" : [
-        {
-          "product" : [
-            "SotoCore",
-            "soto-core",
-            null,
-            null
-          ]
-        }
-      ],
-      "exclude" : [
-
-      ],
-      "name" : "SotoTnb",
-      "packageAccess" : true,
-      "path" : "./Sources/Soto/Services/Tnb",
       "resources" : [
 
       ],

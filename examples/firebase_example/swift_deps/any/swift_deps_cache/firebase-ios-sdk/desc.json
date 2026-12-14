@@ -45,7 +45,7 @@
       "requirement" : {
         "range" : [
           {
-            "lower_bound" : "8.1.4",
+            "lower_bound" : "8.1.5",
             "upper_bound" : "9.0.0"
           }
         ]
@@ -792,6 +792,7 @@
       "sources" : [
         "FIRMessagingAPNSInfoTest.m",
         "FIRMessagingAnalyticsTest.m",
+        "FIRMessagingAuthKeychainCacheTest.m",
         "FIRMessagingAuthKeychainTest.m",
         "FIRMessagingAuthServiceTest.m",
         "FIRMessagingBackupExcludedPlistTest.m",
@@ -862,6 +863,7 @@
         "IntegrationTestingBackendTests.swift",
         "IntegrationTests/BasicContentGenerationIntegrationTests.swift",
         "IntegrationTests/GuidedGenerationIntegrationTests.swift",
+        "IntegrationTests/ImageReferenceToolIntegrationTests.swift",
         "IntegrationTests/ImageUnderstandingIntegrationTests.swift",
         "IntegrationTests/IntegrationTestingBackend+GeminiLanguageModel.swift",
         "IntegrationTests/ToolCallingIntegrationTests.swift",
@@ -908,6 +910,10 @@
         "FirebaseAILogic"
       ],
       "sources" : [
+        "Core/Core+Buildable.swift",
+        "Core/Core+GoogleCloudAPIError.swift",
+        "Core/Core+JSONValue.swift",
+        "Core/Core+ResponseFormatConfig.swift",
         "GenerateContent/AudioResponseFormat+Delivery.swift",
         "GenerateContent/AudioResponseFormat+MIMEType.swift",
         "GenerateContent/AudioResponseFormat.swift",
@@ -941,6 +947,7 @@
         "GenerateContent/FunctionResponse.swift",
         "GenerateContent/FunctionResponseBlob.swift",
         "GenerateContent/FunctionResponseFileData.swift",
+        "GenerateContent/FunctionResponsePart+MediaProcessing.swift",
         "GenerateContent/FunctionResponsePart.swift",
         "GenerateContent/GenerateContentRequest.swift",
         "GenerateContent/GenerateContentRequestOutputConfig.swift",
@@ -991,7 +998,6 @@
         "GenerateContent/PromptFeedback+BlockReason.swift",
         "GenerateContent/PromptFeedback.swift",
         "GenerateContent/ReplicatedVoiceConfig.swift",
-        "GenerateContent/ResponseFormatConfig.swift",
         "GenerateContent/RetrievalConfig.swift",
         "GenerateContent/RetrievalMetadata.swift",
         "GenerateContent/ReviewSnippet.swift",
@@ -1032,10 +1038,7 @@
         "GenerateContent/VideoResponseFormat.swift",
         "GenerateContent/VoiceConfig.swift",
         "GenerateContent/WebChunk.swift",
-        "GenerateContent/WebSearch.swift",
-        "Shared/Buildable.swift",
-        "Shared/GoogleCloudAPIError.swift",
-        "Shared/JSONValue.swift"
+        "GenerateContent/WebSearch.swift"
       ],
       "type" : "library"
     },
@@ -1274,7 +1277,8 @@
         "SessionsSettingsTests.swift",
         "SessionsStateTests.swift",
         "SettingsCacheMigrationTests.swift",
-        "TestNanoPBHelpers.swift"
+        "TestNanoPBHelpers.swift",
+        "TimeTests.swift"
       ],
       "target_dependencies" : [
         "FirebaseSessions"
@@ -2843,6 +2847,7 @@
         "Swift/Backend/RPC/MultiFactor/Unenroll/WithdrawMFAResponse.swift",
         "Swift/Backend/RPC/Proto/AuthProto.swift",
         "Swift/Backend/RPC/Proto/AuthProtoMFAEnrollment.swift",
+        "Swift/Backend/RPC/Proto/AuthProtoTimestamp.swift",
         "Swift/Backend/RPC/Proto/Phone/AuthProtoFinalizeMFAPhoneRequestInfo.swift",
         "Swift/Backend/RPC/Proto/Phone/AuthProtoFinalizeMFAPhoneResponseInfo.swift",
         "Swift/Backend/RPC/Proto/Phone/AuthProtoStartMFAPhoneRequestInfo.swift",

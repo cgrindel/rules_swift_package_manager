@@ -102,7 +102,7 @@
           "requirement" : {
             "range" : [
               {
-                "lowerBound" : "8.1.4",
+                "lowerBound" : "8.1.5",
                 "upperBound" : "9.0.0"
               }
             ]
@@ -903,7 +903,7 @@
         {
           "kind" : {
             "define" : {
-              "_0" : "Firebase_VERSION=13.2.0"
+              "_0" : "Firebase_VERSION=13.3.0"
             }
           },
           "tool" : "c"
@@ -2212,7 +2212,7 @@
         {
           "kind" : {
             "define" : {
-              "_0" : "DISPLAY_VERSION=13.2.0"
+              "_0" : "DISPLAY_VERSION=13.3.0"
             }
           },
           "tool" : "c"
@@ -2432,7 +2432,7 @@
         {
           "kind" : {
             "define" : {
-              "_0" : "DISPLAY_VERSION=13.2.0"
+              "_0" : "DISPLAY_VERSION=13.3.0"
             }
           },
           "tool" : "c"
@@ -3661,7 +3661,7 @@
         {
           "kind" : {
             "define" : {
-              "_0" : "FIRPerformance_LIB_VERSION=13.2.0"
+              "_0" : "FIRPerformance_LIB_VERSION=13.3.0"
             }
           },
           "tool" : "c"
@@ -4258,7 +4258,7 @@
         {
           "kind" : {
             "define" : {
-              "_0" : "DISPLAY_VERSION=13.2.0"
+              "_0" : "DISPLAY_VERSION=13.3.0"
             }
           },
           "tool" : "c"
@@ -4373,7 +4373,7 @@
         {
           "kind" : {
             "define" : {
-              "_0" : "DISPLAY_VERSION=13.2.0"
+              "_0" : "DISPLAY_VERSION=13.3.0"
             }
           },
           "tool" : "c"
@@ -4991,7 +4991,7 @@
         {
           "kind" : {
             "define" : {
-              "_0" : "FIR_VERSION=13.2.0"
+              "_0" : "FIR_VERSION=13.3.0"
             }
           },
           "tool" : "c"
@@ -5480,6 +5480,14 @@
         },
         {
           "kind" : {
+            "linkedFramework" : {
+              "_0" : "Security"
+            }
+          },
+          "tool" : "linker"
+        },
+        {
+          "kind" : {
             "linkedLibrary" : {
               "_0" : "c++"
             }
@@ -5524,7 +5532,7 @@
       "type" : "regular"
     },
     {
-      "checksum" : "b4ef49a93104f47c8865aa29e095baea73f288a0c4295eb9d52b6a885c269cb6",
+      "checksum" : "f3f840caf1d0493e5be4d1c56571b3ec73f195fd216fb3b73a656c6efba469ae",
       "dependencies" : [
 
       ],
@@ -5540,7 +5548,7 @@
 
       ],
       "type" : "binary",
-      "url" : "https://dl.google.com/firebase/ios/bin/firestore/13.2.0/rc0/FirebaseFirestoreInternal.zip"
+      "url" : "https://dl.google.com/firebase/ios/bin/firestore/13.3.0/rc0/FirebaseFirestoreInternal.zip"
     },
     {
       "dependencies" : [

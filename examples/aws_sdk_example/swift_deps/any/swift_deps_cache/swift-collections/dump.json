@@ -4332,6 +4332,12 @@
             "TrailingElementsModule",
             null
           ]
+        },
+        {
+          "byName" : [
+            "_CollectionsTestSupport",
+            null
+          ]
         }
       ],
       "exclude" : [

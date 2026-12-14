@@ -26,6 +26,7 @@ bzl_library(
     srcs = ["swift_package.bzl"],
     visibility = ["//swiftpkg:__subpackages__"],
     deps = [
+        ":header_symlinks",
         ":pkg_ctxs",
         ":repo_rules",
         "@bazel_skylib//lib:dicts",
@@ -221,6 +222,7 @@ bzl_library(
     srcs = ["local_swift_package.bzl"],
     visibility = ["//swiftpkg:__subpackages__"],
     deps = [
+        ":header_symlinks",
         ":pkg_ctxs",
         ":repo_rules",
         "@bazel_skylib//lib:dicts",
@@ -382,11 +384,14 @@ bzl_library(
     srcs = ["registry_swift_package.bzl"],
     visibility = ["//swiftpkg:__subpackages__"],
     deps = [
+        ":header_symlinks",
         ":pkg_ctxs",
         ":repo_rules",
+        ":swift_package",
         ":swift_package_tool_attrs",
         "@bazel_skylib//lib:dicts",
         "@bazel_skylib//lib:paths",
+        "@bazel_tools//tools/build_defs/repo:utils.bzl",
     ],
 )
 
@@ -467,6 +472,24 @@ bzl_library(
         ":bazel_target_mods",
         ":build_decls",
     ],
+)
+
+bzl_library(
+    name = "header_symlinks",
+    srcs = ["header_symlinks.bzl"],
+    visibility = ["//swiftpkg:__subpackages__"],
+    deps = [
+        ":clang_files",
+        ":repository_files",
+        "@bazel_skylib//lib:paths",
+    ],
+)
+
+bzl_library(
+    name = "symlinked_header",
+    srcs = ["symlinked_header.bzl"],
+    visibility = ["//swiftpkg:__subpackages__"],
+    deps = ["@bazel_skylib//lib:paths"],
 )
 
 bzl_library(

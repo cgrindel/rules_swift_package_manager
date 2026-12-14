@@ -17,7 +17,7 @@
           "productFilter" : null,
           "requirement" : {
             "exact" : [
-              "2.105.0"
+              "2.106.0"
             ]
           },
           "traits" : [

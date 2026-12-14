@@ -101,28 +101,28 @@
 
       ],
       "platformName" : "ios",
-      "version" : "13.0"
+      "version" : "15.0"
     },
     {
       "options" : [
 
       ],
       "platformName" : "macos",
-      "version" : "10.15"
+      "version" : "12.0"
     },
     {
       "options" : [
 
       ],
       "platformName" : "tvos",
-      "version" : "13.0"
+      "version" : "15.0"
     },
     {
       "options" : [
 
       ],
       "platformName" : "watchos",
-      "version" : "6.0"
+      "version" : "9.0"
     }
   ],
   "products" : [
@@ -394,7 +394,7 @@
     }
   ],
   "toolsVersion" : {
-    "_version" : "6.2.0"
+    "_version" : "6.4.0"
   },
   "traits" : [
     {
