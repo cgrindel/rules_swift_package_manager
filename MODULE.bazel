@@ -51,6 +51,16 @@ go_sdk.download(version = "1.27.0")
 
 go_deps = use_extension("@bazel_gazelle//:extensions.bzl", "go_deps")
 go_deps.from_file(go_mod = "//:go.mod")
+
+# Gazelle 0.55.0 builds its generate_gazelle_binary_languages tool against
+# golang.org/x/tools v0.30.0, which cannot read export data written by Go 1.27.
+# Force a newer x/tools until gazelle bumps it. This is not in go.mod because
+# go mod tidy would drop it.
+go_deps.module(
+    path = "golang.org/x/tools",
+    sum = "h1:tT+OZzQ57B3lzu8qJEP7Wuw9EENlPGHJp/r5wQk2JYY=",
+    version = "v0.54.0",
+)
 use_repo(
     go_deps,
     "com_github_bazelbuild_buildtools",
