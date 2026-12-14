@@ -78,7 +78,7 @@ objc_library(
 
 macos_unit_test(
     name = "objc_test",
-    minimum_os_version = "10.15",
+    minimum_os_version = "12.0",
     deps = [":objc_test.lib"],
 )
 
