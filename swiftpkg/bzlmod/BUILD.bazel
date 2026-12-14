@@ -42,6 +42,7 @@ bzl_library(
     visibility = ["//swiftpkg:__subpackages__"],
     deps = [
         "//swiftpkg/internal:bazel_repo_names",
+        "//swiftpkg/internal:header_symlinks",
         "@bazel_skylib//lib:paths",
     ],
 )
@@ -54,6 +55,7 @@ bzl_library(
         ":slice_declarations",
         ":swift_deps_common",
         "//swiftpkg/internal:bazel_target_mods",
+        "//swiftpkg/internal:header_symlinks",
         "//swiftpkg/internal:swift_package",
         "//swiftpkg/internal:swift_package_tool_attrs",
         "@bazel_skylib//lib:dicts",

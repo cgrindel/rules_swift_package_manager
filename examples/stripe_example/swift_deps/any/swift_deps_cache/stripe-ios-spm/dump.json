@@ -945,7 +945,7 @@
   },
   "traits" : [
     {
-      "description" : "Enables 3D face capture in StripeIdentity.",
+      "description" : "Enables StripeIdentity.",
       "enabledTraits" : [
 
       ],

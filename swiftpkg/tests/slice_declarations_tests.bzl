@@ -650,10 +650,16 @@ def _inference_config():
         available_names = {},
     )
 
-def _config_pkg(name, patches = [], patch_args = [], publicly_expose_all_targets = False):
+def _config_pkg(
+        name,
+        patches = [],
+        patch_args = [],
+        publicly_expose_all_targets = False,
+        header_symlinks = "warn"):
     return struct(
         name = name,
         build_file = None,
+        header_symlinks = header_symlinks,
         target_deps = {},
         init_submodules = False,
         recursive_init_submodules = True,
@@ -744,6 +750,28 @@ def _identical_declares_one_repo_test(ctx):
     return unittest.end(env)
 
 identical_declares_one_repo_test = unittest.make(_identical_declares_one_repo_test)
+
+def _header_symlinks_mode_reaches_package_repo_test(ctx):
+    env = unittest.begin(ctx)
+
+    slices_list = [_fresh("swift/macos", _MACOS), _fresh("swift/linux", _LINUX)]
+
+    actual = _declare(slices_list)
+    asserts.equals(env, "warn", actual.calls["git"][0]["header_symlinks"])
+
+    actual = _declare(
+        slices_list,
+        config_pkgs = {
+            "swift-log": _config_pkg("swift-log", header_symlinks = "replace"),
+        },
+    )
+    asserts.equals(env, "replace", actual.calls["git"][0]["header_symlinks"])
+
+    return unittest.end(env)
+
+header_symlinks_mode_reaches_package_repo_test = unittest.make(
+    _header_symlinks_mode_reaches_package_repo_test,
+)
 
 def _two_groups_declare_hidden_repos_and_aliases_test(ctx):
     env = unittest.begin(ctx)
@@ -1337,6 +1365,7 @@ def slice_declarations_test_suite():
         collect_leaves_inconsistent_manifests_test,
         collect_rejects_duplicate_root_configs_test,
         identical_declares_one_repo_test,
+        header_symlinks_mode_reaches_package_repo_test,
         two_groups_declare_hidden_repos_and_aliases_test,
         stale_only_declares_stale_repo_test,
         swift_package_declared_once_for_two_root_slices_test,

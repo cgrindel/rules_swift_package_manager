@@ -2,8 +2,11 @@
 
 load("@bazel_skylib//lib:dicts.bzl", "dicts")
 load("@bazel_skylib//lib:paths.bzl", "paths")
+load("@bazel_tools//tools/build_defs/repo:utils.bzl", "patch")
+load("//swiftpkg/internal:header_symlinks.bzl", "header_symlinks")
 load("//swiftpkg/internal:pkg_ctxs.bzl", "pkg_ctxs")
 load("//swiftpkg/internal:repo_rules.bzl", "repo_rules")
+load("//swiftpkg/internal:swift_package.bzl", "PATCH_ATTRS")
 load(
     "//swiftpkg/internal:swift_package_tool_attrs.bzl",
     "swift_package_tool_attrs",
@@ -225,6 +228,17 @@ def _registry_swift_package_impl(repository_ctx):
         ),
     )
 
+    patch(repository_ctx)
+
+    # Warn about header symlinks, or remove them so that the BUILD file
+    # recreates them.
+    hdr_symlinks = header_symlinks.process(
+        repository_ctx,
+        directory,
+        attr.header_symlinks,
+        has_build_file = attr.build_file != None,
+    )
+
     # Remove any Bazel build files.
     repo_rules.remove_bazel_files(repository_ctx, directory)
 
@@ -255,11 +269,13 @@ def _registry_swift_package_impl(repository_ctx):
         module_aliases = repository_ctx.attr.module_aliases,
         dep_module_aliases = repository_ctx.attr.dep_module_aliases,
         bazel_target_mods = repository_ctx.attr.bazel_target_mods,
+        header_symlinks = hdr_symlinks.removed,
     )
 
     repo_rules.download_artifacts(repository_ctx, pkg_ctx)
     repo_rules.copy_swift_version(repository_ctx)
     repo_rules.gen_build_files(repository_ctx, pkg_ctx)
+    header_symlinks.write_list(repository_ctx, hdr_symlinks.found)
 
     # Remove unused modulemaps to prevent module redefinition errors
     repo_rules.remove_modulemaps(
@@ -303,17 +319,10 @@ A `Package.resolved`, used to de-duplicate dependency identities when \
 
 _ALL_ATTRS = dicts.add(
     _REGISTRY_ATTRS,
+    header_symlinks.attrs,
+    PATCH_ATTRS,
     repo_rules.swift_attrs,
     repo_rules.slice_attrs,
-    {
-        "build_file": attr.label(
-            doc = """\
-When used, the provided BUILD file will be used instead of generating one. \
-In an alias repository, only the targets that this file declares with a \
-literal `name = "..."` get aliases; names that a macro computes are not seen.\
-""",
-        ),
-    },
     swift_package_tool_attrs.swift_package_registry,
 )
 

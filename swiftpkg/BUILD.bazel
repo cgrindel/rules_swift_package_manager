@@ -37,5 +37,6 @@ bzl_library(
         "//swiftpkg/internal:resource_bundle_infoplist",
         "//swiftpkg/internal:swift_package_stale",
         "//swiftpkg/internal:swift_version_check",
+        "//swiftpkg/internal:symlinked_header",
     ],
 )

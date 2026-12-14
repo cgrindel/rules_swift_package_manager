@@ -5,7 +5,7 @@
       "requirement" : {
         "range" : [
           {
-            "lower_bound" : "3.12.3",
+            "lower_bound" : "4.0.0",
             "upper_bound" : "6.0.0"
           }
         ]
@@ -72,6 +72,14 @@
       "resources" : [
         {
           "path" : "./Tests/X509Tests/CSR Vectors",
+          "rule" : {
+            "copy" : {
+
+            }
+          }
+        },
+        {
+          "path" : "./Tests/X509Tests/ML-DSA Vectors",
           "rule" : {
             "copy" : {
 
@@ -149,6 +157,7 @@
         "ExtendedKeyUsageTests.swift",
         "ExtensionBuilderTests.swift",
         "IPAddressTests.swift",
+        "MLDSATests.swift",
         "NameConstraintsTests.swift",
         "OCSPPolicyVerifierTests.swift",
         "OCSPTests.swift",
@@ -174,7 +183,7 @@
       "product_dependencies" : [
         "SwiftASN1",
         "Crypto",
-        "_CryptoExtras"
+        "CryptoExtras"
       ],
       "product_memberships" : [
         "X509"
@@ -231,6 +240,7 @@
         "GeneralName.swift",
         "Lock.swift",
         "LockedValueBox.swift",
+        "MLDSA.swift",
         "OCSP/BasicOCSPResponse.swift",
         "OCSP/DirectoryString.swift",
         "OCSP/OCSPCertID.swift",
@@ -285,8 +295,7 @@
         "X509BaseTypes/TBSCertificate.swift",
         "X509BaseTypes/Time.swift",
         "X509BaseTypes/TimeCalculations.swift",
-        "X509BaseTypes/Validity.swift",
-        "X509SendableMetatype.swift"
+        "X509BaseTypes/Validity.swift"
       ],
       "target_dependencies" : [
         "_CertificateInternals"
@@ -307,5 +316,5 @@
       "type" : "test"
     }
   ],
-  "tools_version" : "6.1"
+  "tools_version" : "6.2"
 }
