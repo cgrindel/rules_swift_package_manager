@@ -23,6 +23,7 @@ def _swift_version_check_impl(ctx):
                 ctx.file.version_file.path,
                 ctx.attr.slice_dir,
                 validated.path,
+                ctx.attr.on_mismatch,
             ],
             mnemonic = "SwiftVersionCheck",
             progress_message = "Checking Swift version for slice {}".format(
@@ -39,6 +40,15 @@ def _swift_version_check_impl(ctx):
 swift_version_check = rule(
     implementation = _swift_version_check_impl,
     attrs = {
+        "on_mismatch": attr.string(
+            default = "error",
+            values = ["error", "warning"],
+            doc = """\
+`error` fails the build on a version mismatch. `warning` prints the message \
+and passes; it is for the slices of a dependency module, which the root \
+module cannot regenerate.\
+""",
+        ),
         "slice_dir": attr.string(
             mandatory = True,
             doc = "The slice directory, used in the failure message.",

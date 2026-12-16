@@ -1,0 +1,8 @@
+# Lets `do_test` reach `@swift_package` from the root module, which does not
+# use the `swift_deps` extension.
+alias(
+    name = "cache",
+    actual = "@swift_package//:cache",
+    tags = ["manual"],
+    visibility = ["//visibility:public"],
+)
