@@ -53,6 +53,7 @@ swift_deps.from_package(
     resolved = "//:swift/Package.resolved",
     swift = "//:swift/Package.swift",
 )
+
 # Iterable swift-sdk 6.7.1 declares `.iOS(.v10)` in its Package.swift but its
 # source uses iOS 12 APIs (e.g. `NWPathMonitor`) without availability guards.
 # Compiling the package at its declared iOS 10 deployment target fails. Xcode
@@ -75,8 +76,11 @@ use_repo(
     "swiftpkg_app_lovin_sdk",
     "swiftpkg_c_package_with_resources",
     "swiftpkg_googlesignin_ios",
+    "swiftpkg_implicit_resource_localization",
     "swiftpkg_package_with_resources",
+    "swiftpkg_package_with_resources_swift_6",
     "swiftpkg_recaptcha_enterprise_mobile_sdk",
     "swiftpkg_sdwebimageswiftui",
     "swiftpkg_swift_sdk",
+    "swiftpkg_swift_target_implicit_xcprivacy",
 )
