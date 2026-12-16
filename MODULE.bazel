@@ -35,7 +35,7 @@ bazel_dep(
 # against the fork branch that carries it.
 git_override(
     module_name = "rules_swift",
-    commit = "f1c58c3b29c307da58480ba5309d51bc352b6afa",
+    commit = "07bb065e078a9db47d6cadc9d975ce46868830d1",
     remote = "https://github.com/cgrindel/rules_swift.git",
 )
 
