@@ -1,0 +1,14 @@
+{
+  "pins" : [
+    {
+      "identity" : "aws-crt-swift",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/awslabs/aws-crt-swift.git",
+      "state" : {
+        "revision" : "26f50470d15b93622fd9244844777644b6acdaee",
+        "version" : "0.64.6"
+      }
+    }
+  ],
+  "version" : 2
+}

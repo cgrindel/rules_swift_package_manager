@@ -1,0 +1,221 @@
+{
+  "dependencies" : [
+    {
+      "identity" : "msgpack-objective-c",
+      "requirement" : {
+        "range" : [
+          {
+            "lower_bound" : "0.4.0",
+            "upper_bound" : "1.0.0"
+          }
+        ]
+      },
+      "type" : "sourceControl",
+      "url" : "https://github.com/rvi/msgpack-objective-C"
+    },
+    {
+      "identity" : "delta-codec-cocoa",
+      "requirement" : {
+        "range" : [
+          {
+            "lower_bound" : "1.3.3",
+            "upper_bound" : "2.0.0"
+          }
+        ]
+      },
+      "type" : "sourceControl",
+      "url" : "https://github.com/ably/delta-codec-cocoa"
+    }
+  ],
+  "manifest_display_name" : "ably-cocoa",
+  "name" : "ably-cocoa",
+  "path" : "./",
+  "platforms" : [
+    {
+      "name" : "macos",
+      "version" : "10.11"
+    },
+    {
+      "name" : "ios",
+      "version" : "9.0"
+    },
+    {
+      "name" : "tvos",
+      "version" : "10.0"
+    }
+  ],
+  "products" : [
+    {
+      "name" : "Ably",
+      "targets" : [
+        "Ably"
+      ],
+      "type" : {
+        "library" : [
+          "automatic"
+        ]
+      }
+    }
+  ],
+  "targets" : [
+    {
+      "c99name" : "Ably",
+      "module_type" : "ClangTarget",
+      "name" : "Ably",
+      "path" : "Source",
+      "product_dependencies" : [
+        "msgpack",
+        "AblyDeltaCodec"
+      ],
+      "product_memberships" : [
+        "Ably"
+      ],
+      "resources" : [
+        {
+          "path" : "./Source/PrivacyInfo.xcprivacy",
+          "rule" : {
+            "copy" : {
+
+            }
+          }
+        }
+      ],
+      "sources" : [
+        "ARTAnnotation.m",
+        "ARTAttachRequestParams.m",
+        "ARTAttachRetryState.m",
+        "ARTAuth.m",
+        "ARTAuthDetails.m",
+        "ARTAuthOptions.m",
+        "ARTBackoffRetryDelayCalculator.m",
+        "ARTBaseMessage.m",
+        "ARTChannel.m",
+        "ARTChannelOptions.m",
+        "ARTChannelProtocol.m",
+        "ARTChannelStateChangeParams.m",
+        "ARTChannels.m",
+        "ARTClientInformation.m",
+        "ARTClientOptions.m",
+        "ARTConnectRetryState.m",
+        "ARTConnection.m",
+        "ARTConnectionDetails.m",
+        "ARTConnectionStateChangeParams.m",
+        "ARTConstants.m",
+        "ARTContinuousClock.m",
+        "ARTCrypto.m",
+        "ARTDataEncoder.m",
+        "ARTDataQuery.m",
+        "ARTDefault.m",
+        "ARTDeltaCodec.m",
+        "ARTDeviceDetails.m",
+        "ARTDeviceIdentityTokenDetails.m",
+        "ARTDevicePushDetails.m",
+        "ARTErrorChecker.m",
+        "ARTEventEmitter.m",
+        "ARTFallback.m",
+        "ARTFallbackHosts.m",
+        "ARTFormEncode.m",
+        "ARTGCD.m",
+        "ARTHTTPPaginatedResponse.m",
+        "ARTHttp.m",
+        "ARTInternalLog.m",
+        "ARTInternalLogCore.m",
+        "ARTJitterCoefficientGenerator.m",
+        "ARTJsonEncoder.m",
+        "ARTJsonLikeEncoder.m",
+        "ARTLocalDevice.m",
+        "ARTLocalDeviceStorage.m",
+        "ARTLog.m",
+        "ARTLogAdapter.m",
+        "ARTMessage.m",
+        "ARTMessageOperation.m",
+        "ARTMsgPackEncoder.m",
+        "ARTNSArray+ARTFunctional.m",
+        "ARTNSDate+ARTUtil.m",
+        "ARTNSDictionary+ARTDictionaryUtil.m",
+        "ARTNSError+ARTUtils.m",
+        "ARTNSHTTPURLResponse+ARTPaginated.m",
+        "ARTNSMutableDictionary+ARTDictionaryUtil.m",
+        "ARTNSMutableRequest+ARTPush.m",
+        "ARTNSMutableRequest+ARTRest.m",
+        "ARTNSMutableURLRequest+ARTPaginated.m",
+        "ARTNSMutableURLRequest+ARTUtils.m",
+        "ARTNSString+ARTUtil.m",
+        "ARTNSURL+ARTUtils.m",
+        "ARTOSReachability.m",
+        "ARTPaginatedResult.m",
+        "ARTPendingMessage.m",
+        "ARTPresence.m",
+        "ARTPresenceMessage.m",
+        "ARTProtocolMessage.m",
+        "ARTPush.m",
+        "ARTPushActivationEvent.m",
+        "ARTPushActivationState.m",
+        "ARTPushActivationStateMachine.m",
+        "ARTPushAdmin.m",
+        "ARTPushChannel.m",
+        "ARTPushChannelSubscription.m",
+        "ARTPushChannelSubscriptions.m",
+        "ARTPushDeviceRegistrations.m",
+        "ARTQueuedDealloc.m",
+        "ARTQueuedMessage.m",
+        "ARTRealtime.m",
+        "ARTRealtimeAnnotations.m",
+        "ARTRealtimeChannel.m",
+        "ARTRealtimeChannelOptions.m",
+        "ARTRealtimeChannels.m",
+        "ARTRealtimePresence.m",
+        "ARTRealtimeTransport.m",
+        "ARTRealtimeTransportFactory.m",
+        "ARTRest.m",
+        "ARTRestChannel.m",
+        "ARTRestChannels.m",
+        "ARTRestPresence.m",
+        "ARTRetrySequence.m",
+        "ARTStats.m",
+        "ARTStatus.m",
+        "ARTStringifiable.m",
+        "ARTTestClientOptions.m",
+        "ARTTokenDetails.m",
+        "ARTTokenParams.m",
+        "ARTTokenRequest.m",
+        "ARTTypes.m",
+        "ARTURLSessionServerTrust.m",
+        "ARTWebSocketFactory.m",
+        "ARTWebSocketTransport.m",
+        "ARTWrapperSDKProxyOptions.m",
+        "ARTWrapperSDKProxyPush.m",
+        "ARTWrapperSDKProxyPushAdmin.m",
+        "ARTWrapperSDKProxyPushChannel.m",
+        "ARTWrapperSDKProxyPushChannelSubscriptions.m",
+        "ARTWrapperSDKProxyPushDeviceRegistrations.m",
+        "ARTWrapperSDKProxyRealtime.m",
+        "ARTWrapperSDKProxyRealtimeAnnotations.m",
+        "ARTWrapperSDKProxyRealtimeChannel.m",
+        "ARTWrapperSDKProxyRealtimeChannels.m",
+        "ARTWrapperSDKProxyRealtimePresence.m",
+        "NSURLQueryItem+Stringifiable.m",
+        "SocketRocket/ARTSRSecurityPolicy.m",
+        "SocketRocket/ARTSRWebSocket.m",
+        "SocketRocket/Internal/ARTSRConstants.m",
+        "SocketRocket/Internal/Delegate/ARTSRDelegateController.m",
+        "SocketRocket/Internal/IOConsumer/ARTSRIOConsumer.m",
+        "SocketRocket/Internal/IOConsumer/ARTSRIOConsumerPool.m",
+        "SocketRocket/Internal/Proxy/ARTSRProxyConnect.m",
+        "SocketRocket/Internal/RunLoop/ARTSRRunLoopThread.m",
+        "SocketRocket/Internal/Security/ARTSRPinningSecurityPolicy.m",
+        "SocketRocket/Internal/Utilities/ARTSRError.m",
+        "SocketRocket/Internal/Utilities/ARTSRHTTPConnectMessage.m",
+        "SocketRocket/Internal/Utilities/ARTSRHash.m",
+        "SocketRocket/Internal/Utilities/ARTSRMutex.m",
+        "SocketRocket/Internal/Utilities/ARTSRRandom.m",
+        "SocketRocket/Internal/Utilities/ARTSRSIMDHelpers.m",
+        "SocketRocket/Internal/Utilities/ARTSRURLUtilities.m",
+        "SocketRocket/NSRunLoop+ARTSRWebSocket.m",
+        "SocketRocket/NSURLRequest+ARTSRWebSocket.m"
+      ],
+      "type" : "library"
+    }
+  ],
+  "tools_version" : "5.3"
+}

@@ -11,4 +11,6 @@ build:explicit_swift_modules --features=swift.use_explicit_swift_module_map --ho
 
 # Run every action in the macOS sandbox, which stages only declared inputs, so
 # a declared header symlink whose target is missing fails as it would remotely.
-build --spawn_strategy=sandboxed
+# `local` is the fallback for the few actions that cannot be sandboxed, such as
+# the Xcode locator that the `@swift_package` tools need.
+build --spawn_strategy=sandboxed,local

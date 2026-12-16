@@ -1,0 +1,57 @@
+{
+  "cxx_language_standard" : "c++1z",
+  "dependencies" : [
+
+  ],
+  "manifest_display_name" : "AblyDeltaCodec",
+  "name" : "AblyDeltaCodec",
+  "path" : "./",
+  "platforms" : [
+    {
+      "name" : "macos",
+      "version" : "10.10"
+    },
+    {
+      "name" : "ios",
+      "version" : "9.0"
+    },
+    {
+      "name" : "tvos",
+      "version" : "9.0"
+    },
+    {
+      "name" : "watchos",
+      "version" : "4.0"
+    }
+  ],
+  "products" : [
+    {
+      "name" : "AblyDeltaCodec",
+      "targets" : [
+        "AblyDeltaCodec"
+      ],
+      "type" : {
+        "library" : [
+          "automatic"
+        ]
+      }
+    }
+  ],
+  "targets" : [
+    {
+      "c99name" : "AblyDeltaCodec",
+      "module_type" : "ClangTarget",
+      "name" : "AblyDeltaCodec",
+      "path" : ".",
+      "product_memberships" : [
+        "AblyDeltaCodec"
+      ],
+      "sources" : [
+        "source/ARTDeltaCodec.mm",
+        "xdelta/xdelta3/xdelta3.c"
+      ],
+      "type" : "library"
+    }
+  ],
+  "tools_version" : "5.1"
+}

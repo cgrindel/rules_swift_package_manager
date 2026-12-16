@@ -21,6 +21,15 @@ bazel_dep(
     repo_name = "build_bazel_rules_swift",
 )
 
+# TODO(#2641): remove once a rules_swift release includes swift_toolchain_tool.
+# The root module's override in rules_swift_package_manager does not reach
+# this workspace.
+git_override(
+    module_name = "rules_swift",
+    commit = "07bb065e078a9db47d6cadc9d975ce46868830d1",
+    remote = "https://github.com/cgrindel/rules_swift.git",
+)
+
 apple_cc_configure = use_extension(
     "@apple_support//crosstool:setup.bzl",
     "apple_cc_configure_extension",
@@ -50,10 +59,6 @@ swift_deps = use_extension(
     "@rules_swift_package_manager//:extensions.bzl",
     "swift_deps",
 )
-swift_deps.from_package(
-    resolved = "//:Package.resolved",
-    swift = "//:Package.swift",
-)
 
 # Recreate the packages' header symlinks as symlinks that Bazel declares.
 # ably-cocoa's is a private header. msgpack-objective-C's and
@@ -62,12 +67,10 @@ swift_deps.configure_package(
     name = "ably-cocoa",
     header_symlinks = "replace",
 )
-
 swift_deps.configure_package(
     name = "delta-codec-cocoa",
     header_symlinks = "replace",
 )
-
 swift_deps.configure_package(
     name = "msgpack-objective-c",
     header_symlinks = "replace",
@@ -79,3 +82,7 @@ use_repo(
     "swiftpkg_delta_codec_cocoa",
     "swiftpkg_msgpack_objective_c",
 )
+
+# The slice's `from_package` tag. Include it after the root `use_extension` so
+# that `bazel mod tidy` writes `use_repo` here rather than into the slice file.
+include("//swift_deps/any:inc.MODULE.bazel")
