@@ -2,6 +2,7 @@ import AppLovinSDKResources
 import CLibWithResources
 import CoolUI
 import CoreData
+import ImplicitXcprivacy
 @testable import IterableSDK
 import SwiftUI
 import XCTest
@@ -15,6 +16,17 @@ class MyAppTests: XCTestCase {
     func test_CoolStuff_bundleName() {
         let bundle = Bundle.bundle(named: "package-with-resources_CoolUI")
         XCTAssertNotNil(bundle)
+    }
+
+    func test_SwiftTargetImplicitXcprivacy_bundlesPrivacyManifest() throws {
+        // ImplicitXcprivacy ships PrivacyInfo.xcprivacy with no `resources` entry in
+        // Package.swift (tools-version 6.0). rspm must generate a resource bundle for
+        // it via the xcprivacyCopied auto-discovery rule.
+        XCTAssertEqual(ImplicitXcprivacy.answer(), 42)
+        let bundle = try XCTUnwrap(
+            Bundle.bundle(named: "swift-target-implicit-xcprivacy_ImplicitXcprivacy")
+        )
+        XCTAssertNotNil(bundle.url(forResource: "PrivacyInfo", withExtension: "xcprivacy"))
     }
 
     func test_CLibWithResources_bundlesPrivacyManifest() throws {
