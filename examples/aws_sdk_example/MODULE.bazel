@@ -23,7 +23,7 @@ bazel_dep(
 # this workspace.
 git_override(
     module_name = "rules_swift",
-    commit = "dd629b0cbb25c017e30fff3c40d0f0fddf653613",
+    commit = "07bb065e078a9db47d6cadc9d975ce46868830d1",
     remote = "https://github.com/cgrindel/rules_swift.git",
 )
 
