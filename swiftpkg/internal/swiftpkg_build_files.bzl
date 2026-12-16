@@ -290,9 +290,19 @@ def _swift_target_build_file(repository_ctx, pkg_ctx, target):
         attrs["data"] = _apple_resource_bundle_data(
             swift_apple_res_bundle_info.bundle_label_name,
         )
-        _update_attr_list("srcs", ":{}".format(
-            swift_apple_res_bundle_info.accessor_label_name,
-        ))
+        accessor = ":{}".format(swift_apple_res_bundle_info.accessor_label_name)
+        if target.implicit_xcprivacy_resources_only:
+            # The bundle exists only on Apple, so its accessor must too.
+            attrs["srcs"] = bzl_selects.to_starlark(
+                list(attrs.get("srcs", [])) + [
+                    bzl_selects.new(
+                        value = accessor,
+                        condition = "@apple_support//configs:apple",
+                    ),
+                ],
+            )
+        else:
+            _update_attr_list("srcs", accessor)
 
     if is_library_target:
         load_stmts = [swift_library_load_stmt, spm_minimum_os_target_load_stmt]

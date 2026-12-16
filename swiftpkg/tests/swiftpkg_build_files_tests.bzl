@@ -799,6 +799,24 @@ def _pkg_info(
                 ],
                 repo_name = _repo_name,
             ),
+            pkginfos.new_target(
+                name = "SwiftLibraryWithImplicitXcprivacy",
+                type = "regular",
+                c99name = "SwiftLibraryWithImplicitXcprivacy",
+                module_type = "SwiftTarget",
+                path = "Source/SwiftLibraryWithImplicitXcprivacy",
+                sources = ["SwiftLibraryWithImplicitXcprivacy.swift"],
+                resources = [
+                    pkginfos.new_resource(
+                        path = "Source/SwiftLibraryWithImplicitXcprivacy/PrivacyInfo.xcprivacy",
+                        rule = pkginfos.new_resource_rule(copy = True),
+                    ),
+                ],
+                dependencies = [],
+                repo_name = _repo_name,
+                swift_src_info = pkginfos.new_swift_src_info(),
+                implicit_xcprivacy_resources_only = True,
+            ),
         ] + extra_targets,
         expose_build_targets = expose_build_targets,
     )
@@ -1045,6 +1063,29 @@ def _minimum_os_wrapper_behavior_test(ctx):
         ":SwiftLibraryWithFilePathResource.rspm_resource_bundle_accessor" in resource_impl.attrs["srcs"],
     )
     asserts.false(env, "minimum_os_version" in resource_impl.attrs)
+
+    xcprivacy_bf = _target_build_file(
+        pkg_info,
+        "SwiftLibraryWithImplicitXcprivacy",
+    )
+    _assert_decl(
+        env,
+        xcprivacy_bf,
+        "SwiftLibraryWithImplicitXcprivacy.rspm.__impl",
+        "swift_library",
+    )
+    _assert_decl(
+        env,
+        xcprivacy_bf,
+        "SwiftLibraryWithImplicitXcprivacy.rspm_resource_bundle_accessor",
+        "resource_bundle_accessor",
+    )
+    _assert_decl(
+        env,
+        xcprivacy_bf,
+        "SwiftLibraryWithImplicitXcprivacy.rspm_resource_bundle",
+        "apple_resource_bundle",
+    )
 
     system_bf = _target_build_file(pkg_info, "SystemLibraryTarget")
     _assert_decl(env, system_bf, "SystemLibraryTarget.rspm", "spm_minimum_os_target")
@@ -1998,6 +2039,69 @@ swift_library(
         "Source/SwiftLibraryWithFilePathResource/SwiftLibraryWithFilePathResource.swift",
         ":SwiftLibraryWithFilePathResource.rspm_resource_bundle_accessor",
     ],
+    tags = ["manual"],
+    visibility = ["//:__subpackages__"],
+)
+""",
+        ),
+        struct(
+            msg = "xcprivacy-only target: accessor gated on Apple",
+            name = "SwiftLibraryWithImplicitXcprivacy",
+            pkg_info = _pkg_info(),
+            exp = """\
+load("@build_bazel_rules_apple//apple:resources.bzl", "apple_resource_bundle")
+load("@build_bazel_rules_swift//swift:swift.bzl", "swift_library")
+load("@rules_swift_package_manager//swiftpkg/internal:minimum_os_transition.bzl", "spm_minimum_os_target")
+load("@rules_swift_package_manager//swiftpkg:build_defs.bzl", "resource_bundle_accessor", "resource_bundle_infoplist")
+
+apple_resource_bundle(
+    name = "SwiftLibraryWithImplicitXcprivacy.rspm_resource_bundle",
+    bundle_name = "MyPackage_SwiftLibraryWithImplicitXcprivacy",
+    infoplists = [":SwiftLibraryWithImplicitXcprivacy.rspm_resource_bundle_infoplist"],
+    resources = ["Source/SwiftLibraryWithImplicitXcprivacy/PrivacyInfo.xcprivacy"],
+    visibility = ["//:__subpackages__"],
+)
+
+resource_bundle_accessor(
+    name = "SwiftLibraryWithImplicitXcprivacy.rspm_resource_bundle_accessor",
+    bundle_name = "MyPackage_SwiftLibraryWithImplicitXcprivacy",
+)
+
+resource_bundle_infoplist(
+    name = "SwiftLibraryWithImplicitXcprivacy.rspm_resource_bundle_infoplist",
+    region = "en",
+)
+
+spm_minimum_os_target(
+    name = "SwiftLibraryWithImplicitXcprivacy.rspm",
+    deps = [":SwiftLibraryWithImplicitXcprivacy.rspm.__impl"],
+    ios_minimum_os = "12.0",
+    macos_minimum_os = "10.13",
+    tvos_minimum_os = "12.0",
+    visibility = ["//:__subpackages__"],
+    visionos_minimum_os = "1.0",
+    watchos_minimum_os = "4.0",
+)
+
+swift_library(
+    name = "SwiftLibraryWithImplicitXcprivacy.rspm.__impl",
+    always_include_developer_search_paths = True,
+    alwayslink = True,
+    copts = [
+        "-DSWIFT_PACKAGE",
+        "-Xcc",
+        "-DSWIFT_PACKAGE",
+    ],
+    data = select({
+        "@apple_support//configs:apple": [":SwiftLibraryWithImplicitXcprivacy.rspm_resource_bundle"],
+        "//conditions:default": [],
+    }),
+    module_name = "SwiftLibraryWithImplicitXcprivacy",
+    package_name = "MyPackage",
+    srcs = ["Source/SwiftLibraryWithImplicitXcprivacy/SwiftLibraryWithImplicitXcprivacy.swift"] + select({
+        "@apple_support//configs:apple": [":SwiftLibraryWithImplicitXcprivacy.rspm_resource_bundle_accessor"],
+        "//conditions:default": [],
+    }),
     tags = ["manual"],
     visibility = ["//:__subpackages__"],
 )
