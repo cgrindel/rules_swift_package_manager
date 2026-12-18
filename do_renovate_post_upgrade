@@ -62,9 +62,9 @@ export INTERESTING_DEPS_INHERIT_ENV=1
 # workspace's .bazelrc try-imports from the repository root.
 #
 # This must be local.bazelrc and not shared.bazelrc. local.bazelrc is
-# gitignored; shared.bazelrc is tracked, so Renovate would commit the API key to
-# a public branch and `git ls-files -m` would report the root workspace as
-# modified.
+# gitignored; shared.bazelrc is tracked, so Renovate would commit the generated
+# settings to a public branch and `git ls-files -m` would report the root
+# workspace as modified.
 repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 bb_bazelrc="${repo_root}/local.bazelrc"
 bb_marker="# Written by do_renovate_post_upgrade. Do not commit."
@@ -96,9 +96,41 @@ if [[ -f ${bb_bazelrc} ]]; then
   # already configured and leave it alone.
   echo "Using the existing local.bazelrc."
 else
-  # Do not leave the file, which may hold credentials, in the clone once tidy
-  # has finished.
-  trap remove_generated_bazelrc EXIT
+  # Bazel gets the API key from a credential helper, so the key never appears
+  # in a bazelrc file, where --announce_rc or anything that reads the file
+  # could expose it. The key file and helper live in a private temp directory
+  # outside the clone.
+  bb_auth_dir=""
+  if [[ -n ${BUILDBUDDY_API_KEY:-} ]]; then
+    bb_auth_dir="$(mktemp -d)"
+    chmod 700 "${bb_auth_dir}"
+    bb_key_file="${bb_auth_dir}/api_key"
+    bb_helper="${bb_auth_dir}/credential_helper.sh"
+    (umask 077 && printf '%s' "${BUILDBUDDY_API_KEY}" >"${bb_key_file}")
+    cat >"${bb_helper}" <<EOF
+#!/usr/bin/env bash
+set -o errexit -o nounset -o pipefail
+if [[ "\${1:-}" != "get" ]]; then
+  echo >&2 "Unsupported command: \${1:-}"
+  exit 1
+fi
+# Bazel sends the request as JSON on stdin. The response is the same for every
+# BuildBuddy URI, so ignore it.
+cat >/dev/null
+printf '{"headers":{"x-buildbuddy-api-key":["%s"]}}\n' \\
+  "\$(tr -d '[:space:]' <"${bb_key_file}")"
+EOF
+    chmod 700 "${bb_helper}"
+  fi
+
+  # Do not leave the generated files in place once tidy has finished.
+  cleanup_generated_files() {
+    remove_generated_bazelrc
+    if [[ -n ${bb_auth_dir} ]]; then
+      rm -rf "${bb_auth_dir}"
+    fi
+  }
+  trap cleanup_generated_files EXIT
   {
     echo "${bb_marker}"
     # tidy_all.sh starts a Bazel server in every workspace it visits and never
@@ -108,8 +140,8 @@ else
     # The root server also idles while `bazel run` executes tidy_all.sh; its
     # exit does not affect the running script.
     echo "startup --max_idle_secs=15"
-    if [[ -n ${BUILDBUDDY_API_KEY:-} ]]; then
-      echo "build:cache --remote_header=x-buildbuddy-api-key=${BUILDBUDDY_API_KEY}"
+    if [[ -n ${bb_auth_dir} ]]; then
+      echo "build:cache --credential_helper=remote.buildbuddy.io=${bb_helper}"
       echo "build --config=cache"
     fi
   } >"${bb_bazelrc}"

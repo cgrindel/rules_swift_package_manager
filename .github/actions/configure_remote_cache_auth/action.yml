@@ -8,13 +8,40 @@ inputs:
 runs:
   using: composite
   steps:
-    - name: Write the BuildBuddy API Auth
+    # Bazel gets the API key from a credential helper, so the key never
+    # appears in a bazelrc file. --announce_rc prints the bazelrc files, and
+    # the integration tests' nested Bazel builds read shared.bazelrc. The
+    # helper reads the key from a file outside the workspace by absolute path,
+    # which works for both.
+    - name: Write the BuildBuddy credential helper
       if: ${{ inputs.buildbuddy_api_key != '' }}
       shell: bash
       env:
-        BUILDBUDDY_API_KEY: ${{ inputs.BUILDBUDDY_API_KEY }}
+        BUILDBUDDY_API_KEY: ${{ inputs.buildbuddy_api_key }}
       run: |
-        cat >> "shared.bazelrc" <<EOF
-        build:cache --remote_header=x-buildbuddy-api-key=${BUILDBUDDY_API_KEY}
+        auth_dir="${RUNNER_TEMP}/buildbuddy"
+        key_file="${auth_dir}/api_key"
+        helper="${auth_dir}/credential_helper.sh"
+        mkdir -p "${auth_dir}"
+        chmod 700 "${auth_dir}"
+        (umask 077 && printf '%s' "${BUILDBUDDY_API_KEY}" >"${key_file}")
+
+        cat >"${helper}" <<EOF
+        #!/usr/bin/env bash
+        set -o errexit -o nounset -o pipefail
+        if [[ "\${1:-}" != "get" ]]; then
+          echo >&2 "Unsupported command: \${1:-}"
+          exit 1
+        fi
+        # Bazel sends the request as JSON on stdin. The response is the same
+        # for every BuildBuddy URI, so ignore it.
+        cat >/dev/null
+        printf '{"headers":{"x-buildbuddy-api-key":["%s"]}}\n' \\
+          "\$(tr -d '[:space:]' <"${key_file}")"
+        EOF
+        chmod 700 "${helper}"
+
+        cat >>"shared.bazelrc" <<EOF
+        build:cache --credential_helper=remote.buildbuddy.io=${helper}
         build --config=cache
         EOF
