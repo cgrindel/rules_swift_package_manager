@@ -814,6 +814,9 @@ WARNING: local Swift package '{identity}' resolves to '{path}', which is \
 outside the Bazel workspace root. Its path will be stored as an absolute path \
 in the lock file and will not be portable across machines.\
 """.format(identity = dep.identity, path = local_path))
+        publicly_expose_all_targets = None
+        if config_pkg:
+            publicly_expose_all_targets = config_pkg.publicly_expose_all_targets
         package_rules.local(
             name = name,
             bazel_package_name = name,
@@ -824,6 +827,7 @@ in the lock file and will not be portable across machines.\
             dependencies_index = None,
             build_file = build_file,
             cached_json_directory = cached_json_directory,
+            publicly_expose_all_targets = publicly_expose_all_targets,
             target_deps = target_deps,
             module_aliases = module_aliases,
             dep_module_aliases = dep_module_aliases,
