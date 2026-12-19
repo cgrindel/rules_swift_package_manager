@@ -18,7 +18,7 @@ let package = Package(
         .package(url: "https://github.com/google/GoogleSignIn-iOS", from: "10.1.0"),
         .package(
             url: "https://github.com/GoogleCloudPlatform/recaptcha-enterprise-mobile-sdk",
-            from: "18.9.1"
+            from: "18.10.0"
         ),
     ]
 )
