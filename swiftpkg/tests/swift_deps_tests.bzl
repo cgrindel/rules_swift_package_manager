@@ -562,6 +562,71 @@ def _header_symlinks_routing_test(ctx):
 
 header_symlinks_routing_test = unittest.make(_header_symlinks_routing_test)
 
+def _publicly_expose_all_targets_routing_test(ctx):
+    env = unittest.begin(ctx)
+    calls = []
+
+    def _capture(**kwargs):
+        calls.append(kwargs)
+
+    from_package = struct(
+        env = {},
+        env_inherit = [],
+        registries = {},
+        resolved = None,
+        make_files_read_only = False,
+        netrc = None,
+    )
+    for kind in ["git", "local"]:
+        for expose in [None, False, True]:
+            config_pkg = None
+            if expose != None:
+                config_pkg = struct(
+                    build_file = None,
+                    init_submodules = False,
+                    recursive_init_submodules = True,
+                    patch_args = ["-p0"],
+                    patch_cmds = [],
+                    patch_cmds_win = [],
+                    patch_tool = "",
+                    patches = [],
+                    publicly_expose_all_targets = expose,
+                    header_symlinks = "warn",
+                )
+            dep = struct(
+                name = "foo",
+                identity = "foo",
+                source_control = struct(pin = struct(
+                    state = struct(revision = "abc", version = "1.0.0"),
+                    location = "https://example.com/foo.git",
+                )) if kind == "git" else None,
+                file_system = struct(path = "/workspace/foo") if kind == "local" else None,
+                registry = None,
+            )
+            swift_deps_test_utils.declare_pkg_from_dependency(
+                dep,
+                config_pkg,
+                from_package,
+                None,
+                None,
+                {},
+                {},
+                "",
+                "/workspace",
+                "",
+                None,
+                {},
+                package_rules = struct(git = _capture, local = _capture, registry = _capture),
+            )
+            msg = "{} publicly_expose_all_targets={}".format(kind, expose)
+
+            # `configure_package` reaches both rules; without it the rule default applies.
+            asserts.equals(env, expose, calls[-1]["publicly_expose_all_targets"], msg)
+    asserts.equals(env, 6, len(calls))
+    return unittest.end(env)
+
+publicly_expose_all_targets_routing_test = unittest.make(_publicly_expose_all_targets_routing_test)
+
 _patches_config_pkg = struct(
     build_file = None,
     init_submodules = False,
@@ -1111,6 +1176,7 @@ def swift_deps_test_suite():
         minimum_os_defaults_repository_routing_test,
         read_sdk_minimum_os_test,
         header_symlinks_routing_test,
+        publicly_expose_all_targets_routing_test,
         configure_package_patches_git_test,
         configure_package_patches_registry_test,
         bazel_target_mods_by_repo_test,
