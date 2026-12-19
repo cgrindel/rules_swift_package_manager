@@ -68,8 +68,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/GoogleCloudPlatform/recaptcha-enterprise-mobile-sdk",
       "state" : {
-        "revision" : "85588690041e63784be7bcb4b631c32565127ba2",
-        "version" : "18.9.1"
+        "revision" : "e6c3d45bde531d74aa4bfb22a55f22a1ca48b90d",
+        "version" : "18.10.0"
       }
     },
     {
