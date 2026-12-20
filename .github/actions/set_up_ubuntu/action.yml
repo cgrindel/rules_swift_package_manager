@@ -35,4 +35,4 @@ runs:
         # Need to expose the PATH so that the Swift toolchain can be found
         build --action_env=PATH
         EOF
-    - uses: cgrindel/gha_set_up_bazel@0c0c7e245b25c81b19aef5d21fbcf74d1e9677aa # v2.0.30
+    - uses: cgrindel/gha_set_up_bazel@551a7547a71d87061b4a1267d944e37d19b4b46e # v2.0.31
