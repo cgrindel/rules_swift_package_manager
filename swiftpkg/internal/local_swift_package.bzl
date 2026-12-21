@@ -127,6 +127,14 @@ _ALL_ATTRS = dicts.add(
             doc = "When used, the provided BUILD file will be used instead of generating one.",
         ),
         "cached_json_directory": attr.string(),
+        "publicly_expose_all_targets": attr.bool(
+            default = False,
+            doc = """
+Allows to expose internal build targets required for package compilation.
+The structure and labels of exposed targets may change in future releases
+without requiring a major version bump.
+""",
+        ),
     },
 )
 
