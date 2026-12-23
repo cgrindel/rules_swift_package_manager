@@ -5,8 +5,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/stripe/stripe-ios-spm.git",
       "state" : {
-        "revision" : "1b5c73280467b1ba9de490070239e15b24232032",
-        "version" : "27.1.0"
+        "revision" : "a0fadd20d110f3f101b84cd11ebe27f7884a0cfa",
+        "version" : "27.2.0"
       }
     }
   ],
