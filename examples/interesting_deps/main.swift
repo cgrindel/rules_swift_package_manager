@@ -1,5 +1,6 @@
 import CocoaLumberjack
 import CocoaLumberjackSwiftLogBackend
+import EnvGated
 import FooSwift
 import GEOSwift
 import libwebp
@@ -16,6 +17,7 @@ logger.info("Hello World!")
 
 let webpVersion = WebPGetDecoderVersion()
 logger.info("WebP version: \(webpVersion)")
+logger.info("\(envGatedMessage())")
 
 fooSwift()
 

@@ -28,3 +28,6 @@ echo "${output}" | grep "${expected}" || err_msg "Failed to find expected output
 
 expected="WebP version:"
 echo "${output}" | grep "${expected}" || err_msg "Failed to find expected output. ${expected}"
+
+expected="env reached the local package"
+echo "${output}" | grep "${expected}" || err_msg "Failed to find expected output. ${expected}"
