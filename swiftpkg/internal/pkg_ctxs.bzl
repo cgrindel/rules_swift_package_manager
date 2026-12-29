@@ -8,12 +8,6 @@ load(":pkginfo_dependencies.bzl", "pkginfo_dependencies")
 load(":pkginfos.bzl", "pkginfos", "target_types")
 load(":repository_utils.bzl", "repository_utils")
 
-# Written to the root of every generated package repository. Holds the
-# package's effective minimum OS versions per platform (declared floors raised
-# to satisfy dependencies) for each product and for the package as a whole, so
-# that dependent package repositories can raise their own floors in turn.
-_MINIMUM_OS_VERSIONS_FILE = "minimum_os_versions.json"
-
 def _read(
         repository_ctx,
         repo_dir,
@@ -49,20 +43,22 @@ def _read(
         system_sdk_deps = system_sdk_deps,
         binary_target_deps = binary_target_deps,
         header_symlinks = header_symlinks,
-        minimum_os_defaults = minimum_os_versions.effective_defaults(
-            minimum_os_defaults,
-            _read_sdk_minimum_os(repository_ctx),
-        ),
-        dep_minimum_os_versions = _read_dep_minimum_os_versions(
-            repository_ctx,
-            pkg_info,
-        ),
     )
+    package_repos = _read_package_repos(repository_ctx)
     repository_ctx.file(
-        _MINIMUM_OS_VERSIONS_FILE,
-        content = json.encode_indent(
-            minimum_os_versions.new_exported(pkg_ctx.minimum_os_versions),
-            indent = "  ",
+        minimum_os_versions.file_name,
+        content = minimum_os_versions.to_starlark(
+            pkg_info,
+            dep_repo_names = _dep_repo_names(
+                pkg_info,
+                package_repos.get("repo_names", []),
+                canonical_name = repository_ctx.name,
+                package_name = repository_utils.package_name(repository_ctx),
+            ),
+            defaults = minimum_os_versions.effective_defaults(
+                minimum_os_defaults,
+                package_repos.get("sdk_minimum_os", {}),
+            ),
         ),
         executable = False,
     )
@@ -75,11 +71,9 @@ def _new(
         module_aliases = {},
         dep_module_aliases = "",
         bazel_target_mods = "",
-        dep_minimum_os_versions = {},
         system_sdk_deps = False,
         binary_target_deps = False,
-        header_symlinks = [],
-        minimum_os_defaults = {}):
+        header_symlinks = []):
     manual_target_deps.validate(pkg_info, target_deps)
 
     # A package's sources may import an aliased module under its original
@@ -109,13 +103,6 @@ def _new(
         # Header symlinks removed from the repository, as `struct` values from
         # `header_symlinks.new_link`. The BUILD file recreates them.
         header_symlinks = header_symlinks,
-        # Effective minimum OS versions per target, product and package. See
-        # `minimum_os_versions.for_targets`.
-        minimum_os_versions = minimum_os_versions.for_targets(
-            pkg_info,
-            dep_minimum_os_versions,
-            defaults = minimum_os_defaults,
-        ),
     )
 
 def _referenced_dependency_identities(pkg_info):
@@ -153,51 +140,41 @@ def _referenced_dependency_identities(pkg_info):
                 identities[dep.identity] = None
     return sorted(identities.keys())
 
-def _read_sdk_minimum_os(repository_ctx):
-    """Reads the SDK minimum deployment targets that `swift_deps` found.
+def _read_package_repos(repository_ctx):
+    """Reads the `package_repos` file that `swift_deps` generated.
 
     Args:
         repository_ctx: A `repository_ctx`.
 
     Returns:
-        A `dict` mapping platform names to version `string` values; empty
-        without the `package_repos` file or off macOS.
+        The decoded `dict`; empty without the file.
     """
     package_repos_label = getattr(repository_ctx.attr, "package_repos", None)
     if package_repos_label == None:
         return {}
-    return json.decode(
-        repository_ctx.read(package_repos_label),
-    ).get("sdk_minimum_os", {})
+    return json.decode(repository_ctx.read(package_repos_label))
 
-def _read_dep_minimum_os_versions(repository_ctx, pkg_info):
-    """Reads the effective minimum OS versions of this package's dependencies.
+def _dep_repo_names(pkg_info, declared_repo_names, canonical_name, package_name):
+    """Maps this package's dependencies to their repositories.
 
     Dependency repositories are declared by the same module extension as this
-    repository, so they share its canonical name prefix. Only repositories
-    listed in the `package_repos` file are read: referencing an undeclared
-    repository fails the fetch, and a dependency can legitimately be absent
-    (e.g. pruned from `Package.resolved` by SwiftPM's target-based
-    resolution). Repositories without the versions file (unresolved
-    placeholders) contribute nothing.
+    repository, so they share its canonical name prefix. The canonical name
+    also finds the declared repository if the root module replaced it with
+    `override_repo`. Only declared repositories are included: loading from an
+    undeclared one fails, and a dependency can legitimately be absent (e.g.
+    pruned from `Package.resolved` by SwiftPM's target-based resolution).
 
     Args:
-        repository_ctx: A `repository_ctx`.
         pkg_info: A `struct` as returned by `pkginfos.new`.
+        declared_repo_names: A `list` of the package repositories' names.
+        canonical_name: This repository's canonical name.
+        package_name: This repository's name as declared.
 
     Returns:
-        A `dict` mapping dependency identities to the `dict` each dependency
-        exported (see `minimum_os_versions.new_exported`).
+        A `dict` mapping dependency identities to canonical repository names.
     """
-    package_repos_label = getattr(repository_ctx.attr, "package_repos", None)
-    if package_repos_label == None:
+    if not declared_repo_names:
         return {}
-    declared_repo_names = json.decode(
-        repository_ctx.read(package_repos_label),
-    ).get("repo_names", [])
-
-    package_name = repository_utils.package_name(repository_ctx)
-    canonical_name = repository_ctx.name
     if not canonical_name.endswith(package_name):
         fail("""\
 Expected the canonical repository name '{canonical}' to end with the package \
@@ -205,22 +182,18 @@ repository name '{name}'.\
 """.format(canonical = canonical_name, name = package_name))
     canonical_prefix = canonical_name[:len(canonical_name) - len(package_name)]
 
-    dep_versions = {}
-    for identity in _referenced_dependency_identities(pkg_info):
-        dep_repo_name = bazel_repo_names.from_identity(identity)
-        if dep_repo_name not in declared_repo_names:
-            continue
-        label = Label("@@{prefix}{repo}//:{file}".format(
-            prefix = canonical_prefix,
-            repo = dep_repo_name,
-            file = _MINIMUM_OS_VERSIONS_FILE,
-        ))
-        if not repository_ctx.path(label).exists:
-            continue
-        dep_versions[identity] = json.decode(repository_ctx.read(label))
-    return dep_versions
+    repo_names = {
+        identity: bazel_repo_names.from_identity(identity)
+        for identity in _referenced_dependency_identities(pkg_info)
+    }
+    return {
+        identity: canonical_prefix + repo_name
+        for identity, repo_name in repo_names.items()
+        if repo_name in declared_repo_names
+    }
 
 pkg_ctxs = struct(
+    dep_repo_names = _dep_repo_names,
     new = _new,
     read = _read,
     referenced_dependency_identities = _referenced_dependency_identities,

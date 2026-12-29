@@ -10,6 +10,9 @@ load(":pkginfos.bzl", "target_types")
 
 _MINIMUM_OS_CONFIG_BY_PLATFORM = minimum_os_platforms.by_platform()
 
+# Written to the root of every generated package repository. See `_to_starlark`.
+_FILE_NAME = "minimum_os_versions.bzl"
+
 def _fallback(platform_name):
     platform_name = spm_platforms.normalize(platform_name)
     config = _MINIMUM_OS_CONFIG_BY_PLATFORM.get(platform_name)
@@ -136,8 +139,8 @@ def _dependency_versions(
 
     Args:
         dep_versions_by_identity: A `dict` mapping package identities to a
-            `dict` with `package` and `products` keys as written by
-            `pkg_ctxs` (see `minimum_os_versions.new_exported`).
+            `dict` with `package` and `products` keys (see
+            `minimum_os_versions.new_exported`).
         pkg_info: A `struct` as returned by `pkginfos.new`.
         dep_name: The dependency (package) name referenced by a target dependency.
         product_name: The referenced product name.
@@ -344,7 +347,7 @@ def _derive_for_targets(pkg_info, dep_versions_by_identity, defaults, prefix):
     )
 
 def _new_exported(effective):
-    """Creates the JSON-encodable `dict` a package exports for its dependents.
+    """Creates the `dict` a package exports for its dependents.
 
     Args:
         effective: A `struct` as returned by `minimum_os_versions.for_targets`.
@@ -384,13 +387,97 @@ def _transition_attrs(versions, floors = {}):
         attrs["defaulted_minimum_os"] = sorted(defaulted)
     return attrs
 
+def _target_attrs(effective, target_name):
+    """Returns the wrapper attributes for a target.
+
+    Args:
+        effective: A `struct` as returned by `minimum_os_versions.for_targets`.
+        target_name: The target's name. Targets that aren't derived
+            individually (tests) get the package-wide versions.
+
+    Returns:
+        A `dict` as returned by `minimum_os_versions.transition_attrs`.
+    """
+    return _transition_attrs(
+        effective.targets.get(target_name, effective.package),
+        effective.floor.targets.get(target_name, effective.floor.package),
+    )
+
+def _to_starlark(pkg_info, dep_repo_names = {}, defaults = {}):
+    """Generates a package repository's `minimum_os_versions.bzl`.
+
+    The versions depend on those of the package's dependencies. They are
+    derived when Bazel loads this file, not while it fetches the repository:
+    a repository rule can only wait for one other repository at a time, while
+    Bazel fetches the repositories a file loads from in parallel.
+
+    Args:
+        pkg_info: A `struct` as returned by `pkginfos.new`.
+        dep_repo_names: A `dict` mapping the identities of the dependencies
+            to load versions from to their canonical repository names.
+        defaults: A `dict` of versions for platforms the package doesn't
+            declare, as for `minimum_os_versions.by_platform`.
+
+    Returns:
+        The file's content as a `string`.
+    """
+    identities = sorted(dep_repo_names.keys())
+    lines = [
+        """load("@rules_swift_package_manager//swiftpkg/internal:minimum_os_wrappers.bzl", "minimum_os_wrappers")""",
+    ] + [
+        """load("@@{}//:{}", dep_{} = "MINIMUM_OS_VERSIONS")""".format(
+            dep_repo_names[identity],
+            _FILE_NAME,
+            idx,
+        )
+        for idx, identity in enumerate(identities)
+    ] + [
+        "",
+        "_WRAPPERS = minimum_os_wrappers.new(",
+        "    pkg_info = struct(",
+        "        name = {},".format(repr(pkg_info.name)),
+        "        dependencies = {},".format(repr([
+            struct(identity = d.identity, name = d.name)
+            for d in pkg_info.dependencies
+        ])),
+        "        platforms = {},".format(repr(pkg_info.platforms)),
+        "        products = {},".format(repr([
+            struct(name = p.name, targets = p.targets)
+            for p in pkg_info.products
+        ])),
+        "        targets = {},".format(repr([
+            struct(name = t.name, type = t.type, dependencies = t.dependencies)
+            for t in pkg_info.targets
+            if t.type != target_types.test
+        ])),
+        "    ),",
+        "    dep_versions = {",
+    ] + [
+        "        {}: dep_{},".format(repr(identity), idx)
+        for idx, identity in enumerate(identities)
+    ] + [
+        "    },",
+        "    defaults = {},".format(repr(defaults)),
+        ")",
+        "",
+        "MINIMUM_OS_VERSIONS = _WRAPPERS.exported",
+        "spm_minimum_os_binary = _WRAPPERS.binary",
+        "spm_minimum_os_target = _WRAPPERS.target",
+        "spm_minimum_os_test = _WRAPPERS.test",
+        "",
+    ]
+    return "\n".join(lines)
+
 minimum_os_versions = struct(
     by_platform = _by_platform,
     effective_defaults = _effective_defaults,
     fallback = _fallback,
+    file_name = _FILE_NAME,
     for_targets = _for_targets,
     is_higher = _is_higher,
     new_exported = _new_exported,
+    target_attrs = _target_attrs,
+    to_starlark = _to_starlark,
     transition_attrs = _transition_attrs,
     validate_defaults = _validate_defaults,
 )

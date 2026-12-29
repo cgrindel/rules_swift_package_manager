@@ -308,7 +308,6 @@ def _swift_target_build_file(repository_ctx, pkg_ctx, target):
         load_stmts = [swift_library_load_stmt, spm_minimum_os_target_load_stmt]
         decls = [
             _minimum_os_wrapper_decl(
-                pkg_ctx = pkg_ctx,
                 target = target,
                 kind = swiftpkg_minimum_os_kinds.target,
                 name = public_label_name,
@@ -324,7 +323,6 @@ def _swift_target_build_file(repository_ctx, pkg_ctx, target):
         load_stmts = [swift_binary_load_stmt, spm_minimum_os_binary_load_stmt]
         decls = [
             _minimum_os_wrapper_decl(
-                pkg_ctx = pkg_ctx,
                 target = target,
                 kind = swiftpkg_minimum_os_kinds.binary,
                 name = public_label_name,
@@ -340,7 +338,6 @@ def _swift_target_build_file(repository_ctx, pkg_ctx, target):
         load_stmts = [swift_test_load_stmt, spm_minimum_os_test_load_stmt]
         decls = [
             _minimum_os_wrapper_decl(
-                pkg_ctx = pkg_ctx,
                 target = target,
                 kind = swiftpkg_minimum_os_kinds.test,
                 name = public_label_name,
@@ -871,7 +868,6 @@ def _clang_target_build_file(repository_ctx, pkg_ctx, target):
     )
     decls.append(
         _minimum_os_wrapper_decl(
-            pkg_ctx = pkg_ctx,
             target = target,
             kind = swiftpkg_minimum_os_kinds.target,
             name = public_label_name,
@@ -1075,7 +1071,6 @@ def _system_library_build_file(repository_ctx, pkg_ctx, target):
     )
     decls.append(
         _minimum_os_wrapper_decl(
-            pkg_ctx = pkg_ctx,
             target = target,
             kind = swiftpkg_minimum_os_kinds.target,
             name = public_label_name,
@@ -1140,7 +1135,6 @@ expected: {expected}\
             },
         ),
         _minimum_os_wrapper_decl(
-            pkg_ctx = pkg_ctx,
             target = target,
             kind = swiftpkg_minimum_os_kinds.target,
             name = public_label_name,
@@ -1404,7 +1398,6 @@ def _executable_product_build_file(pkg_ctx, product):
                 ],
                 decls = [
                     _minimum_os_wrapper_decl(
-                        pkg_ctx = pkg_ctx,
                         target = target,
                         kind = swiftpkg_minimum_os_kinds.binary,
                         name = product.name,
@@ -1589,24 +1582,17 @@ def _target_visibility(expose_build_targets):
 def _implementation_target_visibility():
     return ["//:__subpackages__"]
 
-def _minimum_os_wrapper_decl(pkg_ctx, target, kind, name, actual, visibility):
-    attrs = {
-        "deps": [actual],
-        "visibility": visibility,
-    }
-
-    # Test targets are not derived individually because `repo_rules` never
-    # generates them (their test-only dependencies may be unresolved). If
-    # that changes, derive them in `minimum_os_versions.for_targets` and read
-    # their dependencies' floors in `pkg_ctxs`.
-    effective = pkg_ctx.minimum_os_versions
-    versions = effective.targets.get(target.name, effective.package)
-    floors = effective.floor.targets.get(target.name, effective.floor.package)
-    attrs.update(minimum_os_versions.transition_attrs(versions, floors))
+def _minimum_os_wrapper_decl(target, kind, name, actual, visibility):
+    # The macros in the repository's `minimum_os_versions.bzl` add the minimum
+    # OS versions for `package_target`.
     return build_decls.new(
         kind = kind,
         name = name,
-        attrs = attrs,
+        attrs = {
+            "deps": [actual],
+            "package_target": target.name,
+            "visibility": visibility,
+        },
     )
 
 # MARK: - Constants and API Definition
@@ -1655,7 +1641,7 @@ swift_interop_hint_load_stmt = load_statements.new(
 
 swift_test_load_stmt = load_statements.new(swift_location, swift_kinds.test)
 
-swiftpkg_minimum_os_transition_location = "@rules_swift_package_manager//swiftpkg/internal:minimum_os_transition.bzl"
+swiftpkg_minimum_os_location = "//:" + minimum_os_versions.file_name
 
 swiftpkg_minimum_os_kinds = struct(
     binary = "spm_minimum_os_binary",
@@ -1664,17 +1650,17 @@ swiftpkg_minimum_os_kinds = struct(
 )
 
 spm_minimum_os_binary_load_stmt = load_statements.new(
-    swiftpkg_minimum_os_transition_location,
+    swiftpkg_minimum_os_location,
     swiftpkg_minimum_os_kinds.binary,
 )
 
 spm_minimum_os_target_load_stmt = load_statements.new(
-    swiftpkg_minimum_os_transition_location,
+    swiftpkg_minimum_os_location,
     swiftpkg_minimum_os_kinds.target,
 )
 
 spm_minimum_os_test_load_stmt = load_statements.new(
-    swiftpkg_minimum_os_transition_location,
+    swiftpkg_minimum_os_location,
     swiftpkg_minimum_os_kinds.test,
 )
 

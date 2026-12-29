@@ -527,7 +527,7 @@ def _declare_pkgs_from_package(
             matched_target_mod_repos[dep_repo_name] = True
 
     # Record every package repository declared below so that each package
-    # repository can read the effective minimum OS versions of the
+    # repository can load the effective minimum OS versions of the
     # dependencies that exist without failing on ones that do not.
     package_repos = _declare_package_repos(all_deps_by_id, from_package)
 
@@ -691,6 +691,9 @@ def _declare_package_repos(all_deps_by_id, from_package):
 
 def _unresolved_swift_package_repo_impl(repository_ctx):
     repository_ctx.file("BUILD.bazel", "# NOTE: This is a placeholder for unresolved Swift packages.")
+
+    # Packages that depend on this one load its versions.
+    repository_ctx.file(minimum_os_versions.file_name, "MINIMUM_OS_VERSIONS = {}\n")
 
 _unresolved_swift_package_repo = repository_rule(
     implementation = _unresolved_swift_package_repo_impl,

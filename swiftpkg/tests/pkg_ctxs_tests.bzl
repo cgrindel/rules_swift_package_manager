@@ -137,14 +137,16 @@ def _bazel_target_mods_test(ctx):
 
 bazel_target_mods_test = unittest.make(_bazel_target_mods_test)
 
-def _minimum_os_versions_test(ctx):
+def _dep_repo_names_test(ctx):
     env = unittest.begin(ctx)
 
     pkg_info = struct(
         name = "swift-game",
-        dependencies = [_swift_log],
-        platforms = [pkginfos.new_platform("ios", "13.0")],
-        products = [struct(name = "Game", targets = ["Game"])],
+        dependencies = [
+            _swift_log,
+            pkginfos.new_dependency(identity = "swift-parsing", name = "swift-parsing"),
+        ],
+        products = [],
         targets = [
             struct(
                 name = "Game",
@@ -153,40 +155,29 @@ def _minimum_os_versions_test(ctx):
                     pkginfos.new_target_dependency(
                         product = pkginfos.new_product_reference("Logging", "swift-log"),
                     ),
+                    pkginfos.new_target_dependency(
+                        by_name = pkginfos.new_by_name_reference("swift-parsing"),
+                    ),
                 ],
             ),
-            struct(name = "GameUtils", type = "regular", dependencies = []),
         ],
     )
 
-    declared_only = pkg_ctxs.new(pkg_info = pkg_info, repo_name = "@swiftpkg_swift_game")
-    asserts.equals(env, "13.0", declared_only.minimum_os_versions.targets["Game"]["ios"])
-    asserts.equals(env, "10.13", declared_only.minimum_os_versions.package["macos"])
-
-    raised = pkg_ctxs.new(
-        pkg_info = pkg_info,
-        repo_name = "@swiftpkg_swift_game",
-        dep_minimum_os_versions = {
-            "swift-log": {
-                "package": {"ios": "15.0", "macos": "12.0"},
-                "products": {"Logging": {"ios": "15.0", "macos": "12.0"}},
-            },
-        },
+    # `swift-parsing` has no repository, e.g. pruned from `Package.resolved`.
+    asserts.equals(
+        env,
+        {"swift-log": "rspm++swift_deps+swiftpkg_swift_log"},
+        pkg_ctxs.dep_repo_names(
+            pkg_info,
+            ["swiftpkg_swift_log", "swiftpkg_swift_nio"],
+            canonical_name = "rspm++swift_deps+swiftpkg_swift_game",
+            package_name = "swiftpkg_swift_game",
+        ),
     )
-    asserts.equals(env, {
-        "ios": "15.0",
-        "macos": "12.0",
-        "tvos": "12.0",
-        "visionos": "1.0",
-        "watchos": "4.0",
-    }, raised.minimum_os_versions.targets["Game"])
-    asserts.equals(env, "13.0", raised.minimum_os_versions.targets["GameUtils"]["ios"])
-    asserts.equals(env, "15.0", raised.minimum_os_versions.products["Game"]["ios"])
-    asserts.equals(env, "15.0", raised.minimum_os_versions.package["ios"])
 
     return unittest.end(env)
 
-minimum_os_versions_test = unittest.make(_minimum_os_versions_test)
+dep_repo_names_test = unittest.make(_dep_repo_names_test)
 
 def _referenced_dependency_identities_test(ctx):
     env = unittest.begin(ctx)
@@ -253,6 +244,6 @@ def pkg_ctxs_test_suite():
         "pkg_ctxs_tests",
         bazel_target_mods_test,
         module_alias_flags_test,
-        minimum_os_versions_test,
+        dep_repo_names_test,
         referenced_dependency_identities_test,
     )
