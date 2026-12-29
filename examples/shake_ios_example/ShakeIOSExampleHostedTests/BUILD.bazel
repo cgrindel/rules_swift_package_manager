@@ -1,0 +1,20 @@
+load("@build_bazel_rules_apple//apple:ios.bzl", "ios_unit_test")
+load("@build_bazel_rules_swift//swift:swift.bzl", "swift_library")
+
+swift_library(
+    name = "ShakeIOSExampleHostedTestsLib",
+    testonly = True,
+    srcs = ["ShakeIOSExampleHostedTests.swift"],
+    module_name = "ShakeIOSExampleHostedTests",
+    tags = ["manual"],
+)
+
+# Runs inside the app. Do not add the Shake package to deps. The test checks
+# that the app brings the Shake framework and its resources.
+ios_unit_test(
+    name = "ShakeIOSExampleHostedTests",
+    minimum_os_version = "16.0",
+    runner = "@build_bazel_rules_apple//apple/testing/default_runner:ios_xctestrun_ordered_runner",
+    test_host = "//ShakeIOSExample",
+    deps = [":ShakeIOSExampleHostedTestsLib"],
+)

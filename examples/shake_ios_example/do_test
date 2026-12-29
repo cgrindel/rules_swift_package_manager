@@ -2,12 +2,49 @@
 
 set -o errexit -o nounset -o pipefail
 
+# EXPERIMENT: Do not merge. Runs the hosted unit test and the UI test one after
+# the other, each with a 10 minute timeout, and reports how each one ended.
+
 # Use the Bazel binary specified by the integration test. Otherise, fall back 
 # to bazel.
 bazel="${BIT_BAZEL_BINARY:-bazel}"
 
-# Generate Swift external deps and update build files
-"${bazel}" run //:tidy
+log="$(mktemp)"
 
-# Ensure that it builds and tests pass
-"${bazel}" test //...
+# Generate Swift external deps and update build files
+"${bazel}" run //:tidy >"${log}" 2>&1 || {
+  tail -n 100 "${log}"
+  exit 1
+}
+
+# Build everything first so that the timed runs below only measure the tests.
+"${bazel}" build //... >"${log}" 2>&1 || {
+  tail -n 100 "${log}"
+  exit 1
+}
+
+# Changes the test action's key so that the result cannot come from a cache.
+run_id="$(date +%s)"
+
+run_test() {
+  local name="${1}"
+  local target="${2}"
+  local exit_code=0
+  local start_secs="${SECONDS}"
+  "${bazel}" test "${target}" \
+    --nocache_test_results \
+    --test_env="EXPERIMENT_RUN_ID=${run_id}" \
+    --test_timeout=600 \
+    --test_output=all >"${log}" 2>&1 || exit_code=$?
+  grep -E "Test Case|Test Suite|Executed|TIMEOUT|PASSED|FAILED|timed out" "${log}" |
+    tail -n 40 || true
+  echo "EXPERIMENT_RESULT ${name}: exit_code=${exit_code}" \
+    "seconds=$((SECONDS - start_secs))"
+}
+
+run_test hosted_unit_test //ShakeIOSExampleHostedTests:ShakeIOSExampleHostedTests
+run_test ui_test //ShakeIOSExampleUITests:ShakeIOSExampleUITests
+
+# The integration test only prints this output when the script fails.
+echo "EXPERIMENT: failing on purpose so that the results show up in the CI log."
+exit 1
