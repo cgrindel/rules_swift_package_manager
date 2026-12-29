@@ -42,8 +42,9 @@ run_test() {
     "seconds=$((SECONDS - start_secs))"
 }
 
-run_test hosted_unit_test //ShakeIOSExampleHostedTests:ShakeIOSExampleHostedTests
+# The UI test goes first so that it runs against a simulator that has not booted yet.
 run_test ui_test //ShakeIOSExampleUITests:ShakeIOSExampleUITests
+run_test hosted_unit_test //ShakeIOSExampleHostedTests:ShakeIOSExampleHostedTests
 
 # The integration test only prints this output when the script fails.
 echo "EXPERIMENT: failing on purpose so that the results show up in the CI log."
