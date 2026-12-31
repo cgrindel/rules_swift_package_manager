@@ -252,6 +252,13 @@ def _new_dependency_from_desc_json_map(dep_names_by_id, dep_map, resolved_dep_ma
     identity = dep_map["identity"]
     type = dep_map["type"]
     name = dep_names_by_id.get(identity)
+    if name == None and "." in identity:
+        # With `--replace-scm-with-registry`, SwiftPM 6.3 (Xcode 27) can report a
+        # dependency's registry identity (`scope.name`) in `describe` while
+        # `dump-package` keeps its source control identity (`name`). For example,
+        # Firebase's test-only OCMock dependency is `erikdoe.ocmock` in one and
+        # `ocmock` in the other. Fall back to the source control identity.
+        name = dep_names_by_id.get(identity.split(".", 1)[1])
     if name == None:
         fail("Did not find dependency name for {identity}".format(
             identity = identity,
@@ -2331,5 +2338,6 @@ pkginfos_testing = struct(
     hdr_paths_under = _hdr_paths_under,
     implicit_xcprivacy_resources = _implicit_xcprivacy_resources,
     new_clang_src_info_from_sources = _new_clang_src_info_from_sources,
+    new_dependency_from_desc_json_map = _new_dependency_from_desc_json_map,
     new_swift_src_info_from_sources = _new_swift_src_info_from_sources,
 )
