@@ -150,6 +150,8 @@ _macos_single_bazel_version_test_examples = [
     "messagekit_example",
     "modulemap_comments_example",
     "nimble_example",
+    # Its one slice is an `any` slice generated on macOS.
+    "non_root_module_example",
     "objc_code",
     "phone_number_kit",
     "soto_example",  # Soto supports Linux and MacOS. However, the resolved package is different.

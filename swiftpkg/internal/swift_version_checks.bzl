@@ -67,23 +67,23 @@ def _attach(decls, label = ":" + _NAME):
         ))
     return results
 
-def _decl(slice_dir):
+def _decl(slice_dir, on_mismatch = "error"):
     """Returns the `swift_version_check` declaration for a slice.
 
     Args:
         slice_dir: The workspace-relative slice directory as a `string`.
+        on_mismatch: `error` or `warning`.
 
     Returns:
         A declaration `struct` as returned by `build_decls.new`.
     """
-    return build_decls.new(
-        _NAME,
-        _NAME,
-        attrs = {
-            "slice_dir": slice_dir,
-            "version_file": "swift_version.txt",
-        },
-    )
+    attrs = {
+        "slice_dir": slice_dir,
+        "version_file": "swift_version.txt",
+    }
+    if on_mismatch != "error":
+        attrs["on_mismatch"] = on_mismatch
+    return build_decls.new(_NAME, _NAME, attrs = attrs)
 
 swift_version_checks = struct(
     attach = _attach,

@@ -164,6 +164,29 @@ build_file_from_attr_decodes_json_test = unittest.make(
     _build_file_from_attr_decodes_json_test,
 )
 
+def _unavailable_build_file_test(ctx):
+    env = unittest.begin(ctx)
+
+    text = scg.to_starlark(
+        swift_package_tool_repo_lib.unavailable_build_file("no root slices"),
+    )
+    _assert_contains(
+        env,
+        text,
+        'load("@rules_swift_package_manager//swiftpkg:build_defs.bzl", "swift_package_stale")',
+    )
+    for cmd in ["resolve", "update", "cache"]:
+        _assert_contains(env, text, """\
+swift_package_stale(
+    name = "{}",
+    message = "no root slices",
+    visibility = ["//visibility:public"],
+)""".format(cmd))
+
+    return unittest.end(env)
+
+unavailable_build_file_test = unittest.make(_unavailable_build_file_test)
+
 def swift_package_tool_repo_test_suite(name = "swift_package_tool_repo_tests"):
     return unittest.suite(
         name,
@@ -171,4 +194,5 @@ def swift_package_tool_repo_test_suite(name = "swift_package_tool_repo_tests"):
         patch_args_default_test,
         no_patches_omits_data_test,
         build_file_from_attr_decodes_json_test,
+        unavailable_build_file_test,
     )

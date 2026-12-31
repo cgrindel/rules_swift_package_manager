@@ -12,7 +12,9 @@ def _new(
         is_dev,
         netrc = None,
         registries = None,
-        make_files_read_only = False):
+        make_files_read_only = False,
+        module_name = None,
+        module_version = None):
     """Create a slice.
 
     Args:
@@ -33,9 +35,12 @@ def _new(
             file, rendered into the tool flags and watched for staleness.
         make_files_read_only: Whether the package repositories make their
             files read-only.
+        module_name: Optional. The name of the declaring module.
+        module_version: Optional. The version of the declaring module.
 
     Returns:
-        A `struct` representing the slice.
+        A `struct` representing the slice. `module_key` identifies the
+        declaring module; every slice of one module has the same key.
     """
     return struct(
         config = str(config) if type(config) == "Label" else config,
@@ -54,7 +59,21 @@ def _new(
         netrc = netrc,
         registries = registries,
         make_files_read_only = make_files_read_only,
+        module_name = module_name,
+        module_key = _module_key(module_name, module_version),
     )
+
+def _module_key(module_name, module_version):
+    """Returns the key that identifies a module among `module_ctx.modules`.
+
+    Args:
+        module_name: The name of the module, or `None`.
+        module_version: The version of the module, or `None`.
+
+    Returns:
+        A `string`.
+    """
+    return "{}@{}".format(module_name or "", module_version or "")
 
 def _validate(slice):
     """Check a slice for consistency.
@@ -117,6 +136,7 @@ def _cache_label(slice, identity, basename):
     ))
 
 slices = struct(
+    module_key = _module_key,
     new = _new,
     validate = _validate,
     cache_label = _cache_label,

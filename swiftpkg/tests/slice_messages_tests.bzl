@@ -18,6 +18,42 @@ def _stale_test(ctx):
 
 stale_test = unittest.make(_stale_test)
 
+def _stale_dependency_test(ctx):
+    env = unittest.begin(ctx)
+
+    asserts.equals(
+        env,
+        "slice `swift/macos` (config `@platforms//os:macos`) of module " +
+        "`some_dep` is stale; report it to the maintainers of `some_dep`, " +
+        "or add the packages it provides to a `Package.swift` of the root " +
+        "module, whose slices take precedence",
+        slice_messages.stale_dependency(
+            "swift/macos",
+            "@platforms//os:macos",
+            "some_dep",
+        ),
+    )
+
+    return unittest.end(env)
+
+stale_dependency_test = unittest.make(_stale_dependency_test)
+
+def _conflict_test(ctx):
+    env = unittest.begin(ctx)
+
+    asserts.equals(
+        env,
+        "modules `dep_a`, `dep_b` pin package `swift-log` differently and " +
+        "the root module does not declare it; add `swift-log` to a " +
+        "`Package.swift` of the root module and generate its slices, " +
+        "which take precedence over the slices of other modules",
+        slice_messages.conflict("swift-log", ["dep_a", "dep_b"]),
+    )
+
+    return unittest.end(env)
+
+conflict_test = unittest.make(_conflict_test)
+
 def _missing_test(ctx):
     env = unittest.begin(ctx)
 
@@ -54,6 +90,8 @@ def slice_messages_test_suite():
     return unittest.suite(
         "slice_messages_tests",
         stale_test,
+        stale_dependency_test,
+        conflict_test,
         missing_test,
         no_match_test,
     )
