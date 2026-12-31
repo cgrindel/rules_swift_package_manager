@@ -13,6 +13,7 @@ load(
 )
 load("//swiftpkg/internal:artifact_infos.bzl", "artifact_infos", "link_types")
 load("//swiftpkg/internal:header_symlinks.bzl", "header_symlinks")
+load("//swiftpkg/internal:minimum_os_versions.bzl", "minimum_os_versions")
 load("//swiftpkg/internal:pkg_ctxs.bzl", "pkg_ctxs")
 load("//swiftpkg/internal:pkginfo_targets.bzl", "pkginfo_targets")
 load(
@@ -922,7 +923,6 @@ def _pkg_ctx(
         target_deps = {},
         module_aliases = {},
         dep_module_aliases = "",
-        dep_minimum_os_versions = {},
         header_symlinks = []):
     return pkg_ctxs.new(
         pkg_info = pkg_info,
@@ -930,7 +930,6 @@ def _pkg_ctx(
         target_deps = target_deps,
         module_aliases = module_aliases,
         dep_module_aliases = dep_module_aliases,
-        dep_minimum_os_versions = dep_minimum_os_versions,
         header_symlinks = header_symlinks,
     )
 
@@ -941,7 +940,6 @@ def _target_build_file(
         target_deps = {},
         module_aliases = {},
         dep_module_aliases = "",
-        dep_minimum_os_versions = {},
         header_symlinks = []):
     target = pkginfo_targets.get(pkg_info.targets, target_name)
     repository_ctx = testutils.new_stub_repository_ctx(
@@ -952,18 +950,16 @@ def _target_build_file(
         target_deps = target_deps,
         module_aliases = module_aliases,
         dep_module_aliases = dep_module_aliases,
-        dep_minimum_os_versions = dep_minimum_os_versions,
         header_symlinks = header_symlinks,
     )
     return swiftpkg_build_files.new_for_target(repository_ctx, pkg_ctx, target, artifact_infos = artifact_infos)
 
-def _product_build_file(pkg_info, product_name, target_deps = {}, dep_minimum_os_versions = {}):
+def _product_build_file(pkg_info, product_name, target_deps = {}):
     product = lists.find(pkg_info.products, lambda p: p.name == product_name)
     return swiftpkg_build_files.new_for_product(
         pkg_ctx = _pkg_ctx(
             pkg_info,
             target_deps = target_deps,
-            dep_minimum_os_versions = dep_minimum_os_versions,
         ),
         product = product,
     )
@@ -982,7 +978,12 @@ def _assert_decl(env, build_file, name, kind):
     asserts.equals(env, kind, decl.kind, name)
     return decl
 
-def _assert_minimum_os_attrs(env, attrs, expected = {}):
+def _assert_minimum_os_attrs(env, pkg_info, wrapper, dep_versions = {}, expected = {}):
+    # The wrapper macros look up the versions by the wrapper's package target.
+    attrs = minimum_os_versions.target_attrs(
+        minimum_os_versions.for_targets(pkg_info, dep_versions),
+        wrapper.attrs["package_target"],
+    )
     expected_attrs = {
         "ios_minimum_os": "12.0",
         "macos_minimum_os": "10.13",
@@ -1014,7 +1015,7 @@ def _minimum_os_wrapper_behavior_test(ctx):
     )
     asserts.equals(env, [":RegularSwiftTargetAsLibrary.rspm.__impl"], wrapper.attrs["deps"])
     asserts.false(env, "tags" in wrapper.attrs)
-    _assert_minimum_os_attrs(env, wrapper.attrs, expected = {"ios_minimum_os": "13.0"})
+    _assert_minimum_os_attrs(env, pkg_info, wrapper, expected = {"ios_minimum_os": "13.0"})
 
     swift_library_impl = _assert_decl(
         env,
@@ -1245,48 +1246,33 @@ def _minimum_os_wrapper_raises_to_dependency_floors_test(ctx):
     declared = {"ios_minimum_os": "13.0", "macos_minimum_os": "10.15"}
 
     for target_name in ["UsesArgumentParser", "WrapsArgumentParser"]:
-        bf = _target_build_file(
-            pkg_info,
-            target_name,
-            dep_minimum_os_versions = dep_minimum_os_versions,
-        )
+        bf = _target_build_file(pkg_info, target_name)
         wrapper = _assert_decl(env, bf, target_name + ".rspm", "spm_minimum_os_target")
-        _assert_minimum_os_attrs(env, wrapper.attrs, expected = raised)
+        _assert_minimum_os_attrs(env, pkg_info, wrapper, dep_minimum_os_versions, expected = raised)
 
-    unrelated_bf = _target_build_file(
-        pkg_info,
-        "RegularSwiftTargetAsLibrary",
-        dep_minimum_os_versions = dep_minimum_os_versions,
-    )
+    unrelated_bf = _target_build_file(pkg_info, "RegularSwiftTargetAsLibrary")
     unrelated = _assert_decl(
         env,
         unrelated_bf,
         "RegularSwiftTargetAsLibrary.rspm",
         "spm_minimum_os_target",
     )
-    _assert_minimum_os_attrs(env, unrelated.attrs, expected = declared)
+    _assert_minimum_os_attrs(env, pkg_info, unrelated, dep_minimum_os_versions, expected = declared)
 
-    oldstyle_product_bf = _product_build_file(
-        pkg_info,
-        "oldstyleexec",
-        dep_minimum_os_versions = dep_minimum_os_versions,
-    )
+    oldstyle_product_bf = _product_build_file(pkg_info, "oldstyleexec")
     oldstyle_wrapper = _assert_decl(env, oldstyle_product_bf, "oldstyleexec", "spm_minimum_os_binary")
-    _assert_minimum_os_attrs(env, oldstyle_wrapper.attrs, expected = declared)
+    _assert_minimum_os_attrs(env, pkg_info, oldstyle_wrapper, dep_minimum_os_versions, expected = declared)
 
     # A dependency with lower floors never lowers the declared versions.
-    lower_bf = _target_build_file(
-        pkg_info,
-        "UsesArgumentParser",
-        dep_minimum_os_versions = {
-            "swift-argument-parser": {
-                "package": {"ios": "12.0", "macos": "10.13"},
-                "products": {"ArgumentParser": {"ios": "12.0", "macos": "10.13"}},
-            },
-        },
-    )
+    lower_bf = _target_build_file(pkg_info, "UsesArgumentParser")
     lower_wrapper = _assert_decl(env, lower_bf, "UsesArgumentParser.rspm", "spm_minimum_os_target")
-    _assert_minimum_os_attrs(env, lower_wrapper.attrs, expected = declared)
+    lower_dep_versions = {
+        "swift-argument-parser": {
+            "package": {"ios": "12.0", "macos": "10.13"},
+            "products": {"ArgumentParser": {"ios": "12.0", "macos": "10.13"}},
+        },
+    }
+    _assert_minimum_os_attrs(env, pkg_info, lower_wrapper, lower_dep_versions, expected = declared)
 
     return unittest.end(env)
 
@@ -1406,18 +1392,14 @@ def _target_generation_test(ctx):
             name = "RegularSwiftTargetAsLibrary",
             pkg_info = _pkg_info(),
             exp = """\
+load("//:minimum_os_versions.bzl", "spm_minimum_os_target")
 load("@build_bazel_rules_swift//swift:swift.bzl", "swift_library")
-load("@rules_swift_package_manager//swiftpkg/internal:minimum_os_transition.bzl", "spm_minimum_os_target")
 
 spm_minimum_os_target(
     name = "RegularSwiftTargetAsLibrary.rspm",
     deps = [":RegularSwiftTargetAsLibrary.rspm.__impl"],
-    ios_minimum_os = "12.0",
-    macos_minimum_os = "10.13",
-    tvos_minimum_os = "12.0",
+    package_target = "RegularSwiftTargetAsLibrary",
     visibility = ["//:__subpackages__"],
-    visionos_minimum_os = "1.0",
-    watchos_minimum_os = "4.0",
 )
 
 swift_library(
@@ -1450,18 +1432,14 @@ swift_library(
                 ],
             ),
             exp = """\
+load("//:minimum_os_versions.bzl", "spm_minimum_os_target")
 load("@build_bazel_rules_swift//swift:swift.bzl", "swift_library")
-load("@rules_swift_package_manager//swiftpkg/internal:minimum_os_transition.bzl", "spm_minimum_os_target")
 
 spm_minimum_os_target(
     name = "RegularSwiftTargetAsLibrary.rspm",
     deps = [":RegularSwiftTargetAsLibrary.rspm.__impl"],
-    ios_minimum_os = "13.0",
-    macos_minimum_os = "10.15",
-    tvos_minimum_os = "13.0",
+    package_target = "RegularSwiftTargetAsLibrary",
     visibility = ["//:__subpackages__"],
-    visionos_minimum_os = "1.0",
-    watchos_minimum_os = "6.0",
 )
 
 swift_library(
@@ -1489,18 +1467,14 @@ swift_library(
             name = "RegularTargetForExec",
             pkg_info = _pkg_info(),
             exp = """\
+load("//:minimum_os_versions.bzl", "spm_minimum_os_target")
 load("@build_bazel_rules_swift//swift:swift.bzl", "swift_library")
-load("@rules_swift_package_manager//swiftpkg/internal:minimum_os_transition.bzl", "spm_minimum_os_target")
 
 spm_minimum_os_target(
     name = "RegularTargetForExec.rspm",
     deps = [":RegularTargetForExec.rspm.__impl"],
-    ios_minimum_os = "12.0",
-    macos_minimum_os = "10.13",
-    tvos_minimum_os = "12.0",
+    package_target = "RegularTargetForExec",
     visibility = ["//:__subpackages__"],
-    visionos_minimum_os = "1.0",
-    watchos_minimum_os = "4.0",
 )
 
 swift_library(
@@ -1526,18 +1500,14 @@ swift_library(
             name = "RegularSwiftTargetAsLibraryTests",
             pkg_info = _pkg_info(),
             exp = """\
+load("//:minimum_os_versions.bzl", "spm_minimum_os_test")
 load("@build_bazel_rules_swift//swift:swift.bzl", "swift_test")
-load("@rules_swift_package_manager//swiftpkg/internal:minimum_os_transition.bzl", "spm_minimum_os_test")
 
 spm_minimum_os_test(
     name = "RegularSwiftTargetAsLibraryTests.rspm",
     deps = [":RegularSwiftTargetAsLibraryTests.rspm.__impl"],
-    ios_minimum_os = "12.0",
-    macos_minimum_os = "10.13",
-    tvos_minimum_os = "12.0",
+    package_target = "RegularSwiftTargetAsLibraryTests",
     visibility = ["//:__subpackages__"],
-    visionos_minimum_os = "1.0",
-    watchos_minimum_os = "4.0",
 )
 
 swift_test(
@@ -1561,18 +1531,14 @@ swift_test(
             name = "SwiftExecutableTarget",
             pkg_info = _pkg_info(),
             exp = """\
+load("//:minimum_os_versions.bzl", "spm_minimum_os_binary")
 load("@build_bazel_rules_swift//swift:swift.bzl", "swift_binary")
-load("@rules_swift_package_manager//swiftpkg/internal:minimum_os_transition.bzl", "spm_minimum_os_binary")
 
 spm_minimum_os_binary(
     name = "SwiftExecutableTarget.rspm",
     deps = [":SwiftExecutableTarget.rspm.__impl"],
-    ios_minimum_os = "12.0",
-    macos_minimum_os = "10.13",
-    tvos_minimum_os = "12.0",
+    package_target = "SwiftExecutableTarget",
     visibility = ["//:__subpackages__"],
-    visionos_minimum_os = "1.0",
-    watchos_minimum_os = "4.0",
 )
 
 swift_binary(
@@ -1625,9 +1591,9 @@ swift_binary(
             name = "ClangLibrary",
             pkg_info = _pkg_info(),
             exp = """\
+load("//:minimum_os_versions.bzl", "spm_minimum_os_target")
 load("@build_bazel_rules_swift//swift:swift.bzl", "swift_interop_hint")
 load("@rules_cc//cc:defs.bzl", "cc_library")
-load("@rules_swift_package_manager//swiftpkg/internal:minimum_os_transition.bzl", "spm_minimum_os_target")
 load("@rules_swift_package_manager//swiftpkg:build_defs.bzl", "generate_modulemap")
 
 cc_library(
@@ -1681,12 +1647,8 @@ generate_modulemap(
 spm_minimum_os_target(
     name = "ClangLibrary.rspm",
     deps = [":ClangLibrary.rspm.__impl"],
-    ios_minimum_os = "12.0",
-    macos_minimum_os = "10.13",
-    tvos_minimum_os = "12.0",
+    package_target = "ClangLibrary",
     visibility = ["//:__subpackages__"],
-    visionos_minimum_os = "1.0",
-    watchos_minimum_os = "4.0",
 )
 
 swift_interop_hint(
@@ -1701,9 +1663,9 @@ swift_interop_hint(
             name = "ObjcLibrary",
             pkg_info = _pkg_info(),
             exp = """\
+load("//:minimum_os_versions.bzl", "spm_minimum_os_target")
 load("@build_bazel_rules_swift//swift:swift.bzl", "swift_interop_hint")
 load("@rules_cc//cc:defs.bzl", "cc_library", "objc_library")
-load("@rules_swift_package_manager//swiftpkg/internal:minimum_os_transition.bzl", "spm_minimum_os_target")
 load("@rules_swift_package_manager//swiftpkg:build_defs.bzl", "generate_modulemap")
 
 generate_modulemap(
@@ -1770,12 +1732,8 @@ objc_library(
 spm_minimum_os_target(
     name = "ObjcLibrary.rspm",
     deps = [":ObjcLibrary.rspm.__impl"],
-    ios_minimum_os = "12.0",
-    macos_minimum_os = "10.13",
-    tvos_minimum_os = "12.0",
+    package_target = "ObjcLibrary",
     visibility = ["//:__subpackages__"],
-    visionos_minimum_os = "1.0",
-    watchos_minimum_os = "4.0",
 )
 
 swift_interop_hint(
@@ -1790,9 +1748,9 @@ swift_interop_hint(
             name = "ObjcLibraryWithModulemap",
             pkg_info = _pkg_info(),
             exp = """\
+load("//:minimum_os_versions.bzl", "spm_minimum_os_target")
 load("@build_bazel_rules_swift//swift:swift.bzl", "swift_interop_hint")
 load("@rules_cc//cc:defs.bzl", "cc_library", "objc_library")
-load("@rules_swift_package_manager//swiftpkg/internal:minimum_os_transition.bzl", "spm_minimum_os_target")
 
 objc_library(
     name = "ObjcLibraryWithModulemap.rspm.__impl",
@@ -1850,12 +1808,8 @@ objc_library(
 spm_minimum_os_target(
     name = "ObjcLibraryWithModulemap.rspm",
     deps = [":ObjcLibraryWithModulemap.rspm.__impl"],
-    ios_minimum_os = "12.0",
-    macos_minimum_os = "10.13",
-    tvos_minimum_os = "12.0",
+    package_target = "ObjcLibraryWithModulemap",
     visibility = ["//:__subpackages__"],
-    visionos_minimum_os = "1.0",
-    watchos_minimum_os = "4.0",
 )
 
 swift_interop_hint(
@@ -1870,18 +1824,14 @@ swift_interop_hint(
             name = "SwiftLibraryWithConditionalDep",
             pkg_info = _pkg_info(),
             exp = """\
+load("//:minimum_os_versions.bzl", "spm_minimum_os_target")
 load("@build_bazel_rules_swift//swift:swift.bzl", "swift_library")
-load("@rules_swift_package_manager//swiftpkg/internal:minimum_os_transition.bzl", "spm_minimum_os_target")
 
 spm_minimum_os_target(
     name = "SwiftLibraryWithConditionalDep.rspm",
     deps = [":SwiftLibraryWithConditionalDep.rspm.__impl"],
-    ios_minimum_os = "12.0",
-    macos_minimum_os = "10.13",
-    tvos_minimum_os = "12.0",
+    package_target = "SwiftLibraryWithConditionalDep",
     visibility = ["//:__subpackages__"],
-    visionos_minimum_os = "1.0",
-    watchos_minimum_os = "4.0",
 )
 
 swift_library(
@@ -1911,9 +1861,9 @@ swift_library(
             name = "ClangLibraryWithConditionalDep",
             pkg_info = _pkg_info(),
             exp = """\
+load("//:minimum_os_versions.bzl", "spm_minimum_os_target")
 load("@build_bazel_rules_swift//swift:swift.bzl", "swift_interop_hint")
 load("@rules_cc//cc:defs.bzl", "cc_library")
-load("@rules_swift_package_manager//swiftpkg/internal:minimum_os_transition.bzl", "spm_minimum_os_target")
 load("@rules_swift_package_manager//swiftpkg:build_defs.bzl", "generate_modulemap")
 
 cc_library(
@@ -1967,12 +1917,8 @@ generate_modulemap(
 spm_minimum_os_target(
     name = "ClangLibraryWithConditionalDep.rspm",
     deps = [":ClangLibraryWithConditionalDep.rspm.__impl"],
-    ios_minimum_os = "12.0",
-    macos_minimum_os = "10.13",
-    tvos_minimum_os = "12.0",
+    package_target = "ClangLibraryWithConditionalDep",
     visibility = ["//:__subpackages__"],
-    visionos_minimum_os = "1.0",
-    watchos_minimum_os = "4.0",
 )
 
 swift_interop_hint(
@@ -1987,18 +1933,14 @@ swift_interop_hint(
             name = "SwiftForObjcTarget",
             pkg_info = _pkg_info(),
             exp = """\
+load("//:minimum_os_versions.bzl", "spm_minimum_os_target")
 load("@build_bazel_rules_swift//swift:swift.bzl", "swift_library")
-load("@rules_swift_package_manager//swiftpkg/internal:minimum_os_transition.bzl", "spm_minimum_os_target")
 
 spm_minimum_os_target(
     name = "SwiftForObjcTarget.rspm",
     deps = [":SwiftForObjcTarget.rspm.__impl"],
-    ios_minimum_os = "12.0",
-    macos_minimum_os = "10.13",
-    tvos_minimum_os = "12.0",
+    package_target = "SwiftForObjcTarget",
     visibility = ["//:__subpackages__"],
-    visionos_minimum_os = "1.0",
-    watchos_minimum_os = "4.0",
 )
 
 swift_library(
@@ -2026,9 +1968,9 @@ swift_library(
             name = "SwiftLibraryWithFilePathResource",
             pkg_info = _pkg_info(),
             exp = """\
+load("//:minimum_os_versions.bzl", "spm_minimum_os_target")
 load("@build_bazel_rules_apple//apple:resources.bzl", "apple_resource_bundle")
 load("@build_bazel_rules_swift//swift:swift.bzl", "swift_library")
-load("@rules_swift_package_manager//swiftpkg/internal:minimum_os_transition.bzl", "spm_minimum_os_target")
 load("@rules_swift_package_manager//swiftpkg:build_defs.bzl", "resource_bundle_accessor", "resource_bundle_infoplist")
 
 apple_resource_bundle(
@@ -2052,12 +1994,8 @@ resource_bundle_infoplist(
 spm_minimum_os_target(
     name = "SwiftLibraryWithFilePathResource.rspm",
     deps = [":SwiftLibraryWithFilePathResource.rspm.__impl"],
-    ios_minimum_os = "12.0",
-    macos_minimum_os = "10.13",
-    tvos_minimum_os = "12.0",
+    package_target = "SwiftLibraryWithFilePathResource",
     visibility = ["//:__subpackages__"],
-    visionos_minimum_os = "1.0",
-    watchos_minimum_os = "4.0",
 )
 
 swift_library(
@@ -2089,9 +2027,9 @@ swift_library(
             name = "SwiftLibraryWithImplicitXcprivacy",
             pkg_info = _pkg_info(),
             exp = """\
+load("//:minimum_os_versions.bzl", "spm_minimum_os_target")
 load("@build_bazel_rules_apple//apple:resources.bzl", "apple_resource_bundle")
 load("@build_bazel_rules_swift//swift:swift.bzl", "swift_library")
-load("@rules_swift_package_manager//swiftpkg/internal:minimum_os_transition.bzl", "spm_minimum_os_target")
 load("@rules_swift_package_manager//swiftpkg:build_defs.bzl", "resource_bundle_accessor", "resource_bundle_infoplist")
 
 apple_resource_bundle(
@@ -2115,12 +2053,8 @@ resource_bundle_infoplist(
 spm_minimum_os_target(
     name = "SwiftLibraryWithImplicitXcprivacy.rspm",
     deps = [":SwiftLibraryWithImplicitXcprivacy.rspm.__impl"],
-    ios_minimum_os = "12.0",
-    macos_minimum_os = "10.13",
-    tvos_minimum_os = "12.0",
+    package_target = "SwiftLibraryWithImplicitXcprivacy",
     visibility = ["//:__subpackages__"],
-    visionos_minimum_os = "1.0",
-    watchos_minimum_os = "4.0",
 )
 
 swift_library(
@@ -2152,9 +2086,9 @@ swift_library(
             name = "SwiftLibraryWithPrecompiledBundleResource",
             pkg_info = _pkg_info(),
             exp = """\
+load("//:minimum_os_versions.bzl", "spm_minimum_os_target")
 load("@build_bazel_rules_apple//apple:resources.bzl", "apple_bundle_import", "apple_resource_bundle")
 load("@build_bazel_rules_swift//swift:swift.bzl", "swift_library")
-load("@rules_swift_package_manager//swiftpkg/internal:minimum_os_transition.bzl", "spm_minimum_os_target")
 load("@rules_swift_package_manager//swiftpkg:build_defs.bzl", "resource_bundle_accessor", "resource_bundle_infoplist")
 
 apple_bundle_import(
@@ -2186,12 +2120,8 @@ resource_bundle_infoplist(
 spm_minimum_os_target(
     name = "SwiftLibraryWithPrecompiledBundleResource.rspm",
     deps = [":SwiftLibraryWithPrecompiledBundleResource.rspm.__impl"],
-    ios_minimum_os = "12.0",
-    macos_minimum_os = "10.13",
-    tvos_minimum_os = "12.0",
+    package_target = "SwiftLibraryWithPrecompiledBundleResource",
     visibility = ["//:__subpackages__"],
-    visionos_minimum_os = "1.0",
-    watchos_minimum_os = "4.0",
 )
 
 swift_library(
@@ -2223,10 +2153,10 @@ swift_library(
             name = "ClangLibraryWithResources",
             pkg_info = _pkg_info(),
             exp = """\
+load("//:minimum_os_versions.bzl", "spm_minimum_os_target")
 load("@build_bazel_rules_apple//apple:resources.bzl", "apple_resource_bundle")
 load("@build_bazel_rules_swift//swift:swift.bzl", "swift_interop_hint")
 load("@rules_cc//cc:defs.bzl", "cc_library")
-load("@rules_swift_package_manager//swiftpkg/internal:minimum_os_transition.bzl", "spm_minimum_os_target")
 load("@rules_swift_package_manager//swiftpkg:build_defs.bzl", "generate_modulemap", "resource_bundle_infoplist")
 
 apple_resource_bundle(
@@ -2287,12 +2217,8 @@ resource_bundle_infoplist(
 spm_minimum_os_target(
     name = "ClangLibraryWithResources.rspm",
     deps = [":ClangLibraryWithResources.rspm.__impl"],
-    ios_minimum_os = "12.0",
-    macos_minimum_os = "10.13",
-    tvos_minimum_os = "12.0",
+    package_target = "ClangLibraryWithResources",
     visibility = ["//:__subpackages__"],
-    visionos_minimum_os = "1.0",
-    watchos_minimum_os = "4.0",
 )
 
 swift_interop_hint(
@@ -2307,10 +2233,10 @@ swift_interop_hint(
             name = "ObjcLibraryWithResources",
             pkg_info = _pkg_info(),
             exp = """\
+load("//:minimum_os_versions.bzl", "spm_minimum_os_target")
 load("@build_bazel_rules_apple//apple:resources.bzl", "apple_resource_bundle")
 load("@build_bazel_rules_swift//swift:swift.bzl", "swift_interop_hint")
 load("@rules_cc//cc:defs.bzl", "cc_library", "objc_library")
-load("@rules_swift_package_manager//swiftpkg/internal:minimum_os_transition.bzl", "spm_minimum_os_target")
 load("@rules_swift_package_manager//swiftpkg:build_defs.bzl", "generate_modulemap", "objc_resource_bundle_accessor_hdr", "objc_resource_bundle_accessor_impl", "resource_bundle_infoplist")
 
 apple_resource_bundle(
@@ -2409,12 +2335,8 @@ resource_bundle_infoplist(
 spm_minimum_os_target(
     name = "ObjcLibraryWithResources.rspm",
     deps = [":ObjcLibraryWithResources.rspm.__impl"],
-    ios_minimum_os = "12.0",
-    macos_minimum_os = "10.13",
-    tvos_minimum_os = "12.0",
+    package_target = "ObjcLibraryWithResources",
     visibility = ["//:__subpackages__"],
-    visionos_minimum_os = "1.0",
-    watchos_minimum_os = "4.0",
 )
 
 swift_interop_hint(
@@ -2429,10 +2351,10 @@ swift_interop_hint(
             name = "ObjcxxLibraryWithResources",
             pkg_info = _pkg_info(),
             exp = """\
+load("//:minimum_os_versions.bzl", "spm_minimum_os_target")
 load("@build_bazel_rules_apple//apple:resources.bzl", "apple_resource_bundle")
 load("@build_bazel_rules_swift//swift:swift.bzl", "swift_interop_hint")
 load("@rules_cc//cc:defs.bzl", "cc_library", "objc_library")
-load("@rules_swift_package_manager//swiftpkg/internal:minimum_os_transition.bzl", "spm_minimum_os_target")
 load("@rules_swift_package_manager//swiftpkg:build_defs.bzl", "generate_modulemap", "objc_resource_bundle_accessor_hdr", "objc_resource_bundle_accessor_impl", "resource_bundle_infoplist")
 
 apple_resource_bundle(
@@ -2558,12 +2480,8 @@ resource_bundle_infoplist(
 spm_minimum_os_target(
     name = "ObjcxxLibraryWithResources.rspm",
     deps = [":ObjcxxLibraryWithResources.rspm.__impl"],
-    ios_minimum_os = "12.0",
-    macos_minimum_os = "10.13",
-    tvos_minimum_os = "12.0",
+    package_target = "ObjcxxLibraryWithResources",
     visibility = ["//:__subpackages__"],
-    visionos_minimum_os = "1.0",
-    watchos_minimum_os = "4.0",
 )
 
 swift_interop_hint(
@@ -2580,7 +2498,7 @@ swift_interop_hint(
             exp = """\
 load("@build_bazel_rules_swift//swift:swift.bzl", "swift_interop_hint")
 load("@rules_cc//cc:defs.bzl", "cc_library")
-load("@rules_swift_package_manager//swiftpkg/internal:minimum_os_transition.bzl", "spm_minimum_os_target")
+load("//:minimum_os_versions.bzl", "spm_minimum_os_target")
 
 swift_interop_hint(
     name = "SystemLibraryTarget.rspm_swift_hint",
@@ -2605,12 +2523,8 @@ cc_library(
 spm_minimum_os_target(
     name = "SystemLibraryTarget.rspm",
     deps = [":SystemLibraryTarget.rspm.__impl"],
-    ios_minimum_os = "12.0",
-    macos_minimum_os = "10.13",
-    tvos_minimum_os = "12.0",
+    package_target = "SystemLibraryTarget",
     visibility = ["//:__subpackages__"],
-    visionos_minimum_os = "1.0",
-    watchos_minimum_os = "4.0",
 )
 """,
         ),
@@ -2621,18 +2535,14 @@ spm_minimum_os_target(
                 expose_build_targets = False,
             ),
             exp = """\
+load("//:minimum_os_versions.bzl", "spm_minimum_os_target")
 load("@build_bazel_rules_swift//swift:swift.bzl", "swift_library")
-load("@rules_swift_package_manager//swiftpkg/internal:minimum_os_transition.bzl", "spm_minimum_os_target")
 
 spm_minimum_os_target(
     name = "RegularSwiftTargetAsLibrary.rspm",
     deps = [":RegularSwiftTargetAsLibrary.rspm.__impl"],
-    ios_minimum_os = "12.0",
-    macos_minimum_os = "10.13",
-    tvos_minimum_os = "12.0",
+    package_target = "RegularSwiftTargetAsLibrary",
     visibility = ["//:__subpackages__"],
-    visionos_minimum_os = "1.0",
-    watchos_minimum_os = "4.0",
 )
 
 swift_library(
@@ -2659,18 +2569,14 @@ swift_library(
                 expose_build_targets = True,
             ),
             exp = """\
+load("//:minimum_os_versions.bzl", "spm_minimum_os_target")
 load("@build_bazel_rules_swift//swift:swift.bzl", "swift_library")
-load("@rules_swift_package_manager//swiftpkg/internal:minimum_os_transition.bzl", "spm_minimum_os_target")
 
 spm_minimum_os_target(
     name = "RegularSwiftTargetAsLibrary.rspm",
     deps = [":RegularSwiftTargetAsLibrary.rspm.__impl"],
-    ios_minimum_os = "12.0",
-    macos_minimum_os = "10.13",
-    tvos_minimum_os = "12.0",
+    package_target = "RegularSwiftTargetAsLibrary",
     visibility = ["//visibility:public"],
-    visionos_minimum_os = "1.0",
-    watchos_minimum_os = "4.0",
 )
 
 swift_library(
@@ -2695,18 +2601,14 @@ swift_library(
             name = "TraitLibrary",
             pkg_info = _pkg_info_with_traits(),
             exp = """\
+load("//:minimum_os_versions.bzl", "spm_minimum_os_target")
 load("@build_bazel_rules_swift//swift:swift.bzl", "swift_library")
-load("@rules_swift_package_manager//swiftpkg/internal:minimum_os_transition.bzl", "spm_minimum_os_target")
 
 spm_minimum_os_target(
     name = "TraitLibrary.rspm",
     deps = [":TraitLibrary.rspm.__impl"],
-    ios_minimum_os = "12.0",
-    macos_minimum_os = "10.13",
-    tvos_minimum_os = "12.0",
+    package_target = "TraitLibrary",
     visibility = ["//:__subpackages__"],
-    visionos_minimum_os = "1.0",
-    watchos_minimum_os = "4.0",
 )
 
 swift_library(
@@ -2738,9 +2640,9 @@ swift_library(
             name = "TraitClangLibrary",
             pkg_info = _pkg_info_with_traits(),
             exp = """\
+load("//:minimum_os_versions.bzl", "spm_minimum_os_target")
 load("@build_bazel_rules_swift//swift:swift.bzl", "swift_interop_hint")
 load("@rules_cc//cc:defs.bzl", "cc_library")
-load("@rules_swift_package_manager//swiftpkg/internal:minimum_os_transition.bzl", "spm_minimum_os_target")
 
 cc_library(
     name = "TraitClangLibrary.rspm.__impl",
@@ -2773,12 +2675,8 @@ cc_library(
 spm_minimum_os_target(
     name = "TraitClangLibrary.rspm",
     deps = [":TraitClangLibrary.rspm.__impl"],
-    ios_minimum_os = "12.0",
-    macos_minimum_os = "10.13",
-    tvos_minimum_os = "12.0",
+    package_target = "TraitClangLibrary",
     visibility = ["//:__subpackages__"],
-    visionos_minimum_os = "1.0",
-    watchos_minimum_os = "4.0",
 )
 
 swift_interop_hint(
@@ -2828,17 +2726,13 @@ def _product_generation_test(ctx):
             pkg_info = _pkg_info(),
             exp = """\
 load("@build_bazel_rules_swift//swift:swift.bzl", "swift_binary")
-load("@rules_swift_package_manager//swiftpkg/internal:minimum_os_transition.bzl", "spm_minimum_os_binary")
+load("//:minimum_os_versions.bzl", "spm_minimum_os_binary")
 
 spm_minimum_os_binary(
     name = "oldstyleexec",
     deps = [":oldstyleexec.__impl"],
-    ios_minimum_os = "12.0",
-    macos_minimum_os = "10.13",
-    tvos_minimum_os = "12.0",
+    package_target = "RegularTargetForExec",
     visibility = ["//visibility:public"],
-    visionos_minimum_os = "1.0",
-    watchos_minimum_os = "4.0",
 )
 
 swift_binary(

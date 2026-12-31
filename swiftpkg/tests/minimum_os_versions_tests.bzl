@@ -626,6 +626,53 @@ transition_attrs_marks_defaulted_platforms_test = unittest.make(
     _transition_attrs_marks_defaulted_platforms_test,
 )
 
+def _to_starlark_test(ctx):
+    env = unittest.begin(ctx)
+
+    pkg_info = struct(
+        name = "swift-game",
+        dependencies = [_SHARED],
+        platforms = [_macos("12.0")],
+        products = [struct(name = "Game", targets = ["Game"])],
+        targets = [
+            _target("Game"),
+            struct(name = "GameTests", type = "test", dependencies = []),
+        ],
+    )
+    actual = minimum_os_versions.to_starlark(
+        pkg_info,
+        dep_repo_names = {"swift-shared": "rspm++swift_deps+swiftpkg_swift_shared"},
+        defaults = {"ios": "15.0"},
+    )
+    expected = """\
+load("@rules_swift_package_manager//swiftpkg/internal:minimum_os_wrappers.bzl", "minimum_os_wrappers")
+load("@@rspm++swift_deps+swiftpkg_swift_shared//:minimum_os_versions.bzl", dep_0 = "MINIMUM_OS_VERSIONS")
+
+_WRAPPERS = minimum_os_wrappers.new(
+    pkg_info = struct(
+        name = "swift-game",
+        dependencies = [struct(identity = "swift-shared", name = "swift-shared")],
+        platforms = [struct(name = "macos", version = "12.0")],
+        products = [struct(name = "Game", targets = ["Game"])],
+        targets = [struct(dependencies = [], name = "Game", type = "regular")],
+    ),
+    dep_versions = {
+        "swift-shared": dep_0,
+    },
+    defaults = {"ios": "15.0"},
+)
+
+MINIMUM_OS_VERSIONS = _WRAPPERS.exported
+spm_minimum_os_binary = _WRAPPERS.binary
+spm_minimum_os_target = _WRAPPERS.target
+spm_minimum_os_test = _WRAPPERS.test
+"""
+    asserts.equals(env, expected, actual)
+
+    return unittest.end(env)
+
+to_starlark_test = unittest.make(_to_starlark_test)
+
 def minimum_os_versions_test_suite():
     return unittest.suite(
         "minimum_os_versions_tests",
@@ -650,4 +697,5 @@ def minimum_os_versions_test_suite():
         validate_defaults_test,
         transition_attrs_marks_defaulted_platforms_test,
         effective_defaults_test,
+        to_starlark_test,
     )
