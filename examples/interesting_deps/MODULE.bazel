@@ -88,6 +88,7 @@ use_repo(
     "swift_deps_info",
     "swift_package",
     "swiftpkg_cocoalumberjack",
+    "swiftpkg_env_gated",
     "swiftpkg_geoswift",
     "swiftpkg_libwebp_xcode",
     "swiftpkg_ocmock",
