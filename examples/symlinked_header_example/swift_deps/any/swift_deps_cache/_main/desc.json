@@ -1,0 +1,47 @@
+{
+  "dependencies" : [
+    {
+      "identity" : "ably-cocoa",
+      "requirement" : {
+        "exact" : [
+          "1.2.41"
+        ]
+      },
+      "type" : "sourceControl",
+      "url" : "https://github.com/ably/ably-cocoa"
+    },
+    {
+      "identity" : "delta-codec-cocoa",
+      "requirement" : {
+        "exact" : [
+          "1.3.5"
+        ]
+      },
+      "type" : "sourceControl",
+      "url" : "https://github.com/ably/delta-codec-cocoa"
+    },
+    {
+      "identity" : "msgpack-objective-c",
+      "requirement" : {
+        "exact" : [
+          "0.4.0"
+        ]
+      },
+      "type" : "sourceControl",
+      "url" : "https://github.com/rvi/msgpack-objective-C"
+    }
+  ],
+  "manifest_display_name" : "symlinked_header_example",
+  "name" : "symlinked_header_example",
+  "path" : "./",
+  "platforms" : [
+
+  ],
+  "products" : [
+
+  ],
+  "targets" : [
+
+  ],
+  "tools_version" : "5.7"
+}

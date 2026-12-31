@@ -1,0 +1,101 @@
+{
+  "cLanguageStandard" : null,
+  "cxxLanguageStandard" : "c++1z",
+  "defaultLocalization" : null,
+  "dependencies" : [
+
+  ],
+  "name" : "msgpack",
+  "packageKind" : {
+    "root" : [
+      "./"
+    ]
+  },
+  "pkgConfig" : null,
+  "platforms" : [
+    {
+      "options" : [
+
+      ],
+      "platformName" : "macos",
+      "version" : "10.11"
+    },
+    {
+      "options" : [
+
+      ],
+      "platformName" : "ios",
+      "version" : "9.0"
+    },
+    {
+      "options" : [
+
+      ],
+      "platformName" : "tvos",
+      "version" : "9.0"
+    },
+    {
+      "options" : [
+
+      ],
+      "platformName" : "watchos",
+      "version" : "4.0"
+    }
+  ],
+  "products" : [
+    {
+      "name" : "msgpack",
+      "settings" : [
+
+      ],
+      "targets" : [
+        "msgpack"
+      ],
+      "type" : {
+        "library" : [
+          "automatic"
+        ]
+      }
+    }
+  ],
+  "providers" : null,
+  "swiftLanguageVersions" : null,
+  "targets" : [
+    {
+      "dependencies" : [
+
+      ],
+      "exclude" : [
+
+      ],
+      "name" : "msgpack",
+      "packageAccess" : false,
+      "path" : ".",
+      "publicHeadersPath" : "include",
+      "resources" : [
+
+      ],
+      "settings" : [
+        {
+          "kind" : {
+            "headerSearchPath" : {
+              "_0" : "include"
+            }
+          },
+          "tool" : "cxx"
+        }
+      ],
+      "sources" : [
+        "Pod/Classes",
+        "Pod/Classes/msgpack_src"
+      ],
+      "type" : "regular"
+    }
+  ],
+  "toolsVersion" : {
+    "_version" : "5.1.0"
+  },
+  "traits" : [
+
+  ]
+}
