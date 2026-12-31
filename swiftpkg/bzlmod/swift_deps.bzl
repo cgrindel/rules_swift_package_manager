@@ -814,6 +814,11 @@ WARNING: local Swift package '{identity}' resolves to '{path}', which is \
 outside the Bazel workspace root. Its path will be stored as an absolute path \
 in the lock file and will not be portable across machines.\
 """.format(identity = dep.identity, path = local_path))
+        replace_scm_with_registry = False
+        if config_swift_package:
+            replace_scm_with_registry = \
+                config_swift_package.replace_scm_with_registry
+
         package_rules.local(
             name = name,
             bazel_package_name = name,
@@ -821,6 +826,8 @@ in the lock file and will not be portable across machines.\
             env = from_package.env,
             env_inherit = from_package.env_inherit,
             path = local_path,
+            registries = from_package.registries,
+            replace_scm_with_registry = replace_scm_with_registry,
             dependencies_index = None,
             build_file = build_file,
             cached_json_directory = cached_json_directory,
