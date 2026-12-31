@@ -84,11 +84,23 @@ def _local_swift_package_impl(repository_ctx):
             repository_ctx.attr.cached_json_directory,
         )
 
+    # If using Swift Package registries we must set any requested
+    # flags and the config path for the registries JSON file.
+    # NOTE: SPM does not have a flag for setting the exact file path
+    # for the registry, instead we must use the parent directory as the
+    # config path and SPM finds the registry configuration file there.
+    if repository_ctx.attr.registries:
+        registries_directory = str(repository_ctx.path(repository_ctx.attr.registries).dirname)
+    else:
+        registries_directory = None
+
     pkg_ctx = pkg_ctxs.read(
         repository_ctx,
         repo_dir,
         env,
         cached_json_directory,
+        registries_directory = registries_directory,
+        replace_scm_with_registry = repository_ctx.attr.replace_scm_with_registry,
         target_deps = repository_ctx.attr.target_deps,
         system_sdk_deps = repository_ctx.attr.system_sdk_deps,
         binary_target_deps = repository_ctx.attr.binary_target_deps,
@@ -127,6 +139,16 @@ _ALL_ATTRS = dicts.add(
             doc = "When used, the provided BUILD file will be used instead of generating one.",
         ),
         "cached_json_directory": attr.string(),
+        "registries": attr.label(
+            default = None,
+            doc = "The registries JSON file for the package if using " +
+                  "Swift Package Registries.",
+        ),
+        "replace_scm_with_registry": attr.bool(
+            default = False,
+            doc = "Whether to replace SCM references with registry references." +
+                  " Only used if `registries` is provided.",
+        ),
     },
 )
 
