@@ -1099,6 +1099,61 @@ def _read_sdk_minimum_os_test(ctx):
 
 read_sdk_minimum_os_test = unittest.make(_read_sdk_minimum_os_test)
 
+def _registries_routing_test(ctx):
+    env = unittest.begin(ctx)
+    calls = []
+
+    def _capture(**kwargs):
+        calls.append(kwargs)
+
+    from_package = struct(
+        env = {},
+        env_inherit = [],
+        registries = "//:registries.json",
+        resolved = None,
+        make_files_read_only = False,
+        netrc = None,
+    )
+    for kind in ["git", "local"]:
+        for replace in [None, False, True]:
+            config_swift_package = None
+            if replace != None:
+                config_swift_package = struct(replace_scm_with_registry = replace)
+            dep = struct(
+                name = "foo",
+                identity = "foo",
+                source_control = struct(pin = struct(
+                    state = struct(revision = "abc", version = "1.0.0"),
+                    location = "https://example.com/foo.git",
+                )) if kind == "git" else None,
+                file_system = struct(path = "/workspace/foo") if kind == "local" else None,
+                registry = None,
+            )
+            swift_deps_test_utils.declare_pkg_from_dependency(
+                dep,
+                None,
+                from_package,
+                config_swift_package,
+                None,
+                {},
+                {},
+                "",
+                "/workspace",
+                "",
+                None,
+                {},
+                package_rules = struct(git = _capture, local = _capture, registry = _capture),
+            )
+            msg = "{} replace_scm_with_registry={}".format(kind, replace)
+
+            # Local packages resolve through the same registries as git packages.
+            asserts.equals(env, "//:registries.json", calls[-1]["registries"], msg)
+            asserts.equals(env, replace == True, calls[-1]["replace_scm_with_registry"], msg)
+    asserts.equals(env, 6, len(calls))
+    return unittest.end(env)
+
+registries_routing_test = unittest.make(_registries_routing_test)
+
 def swift_deps_test_suite():
     return unittest.suite(
         "swift_deps_tests",
@@ -1120,4 +1175,5 @@ def swift_deps_test_suite():
         extension_metadata_test,
         root_module_direct_deps_test,
         root_module_direct_dev_deps_test,
+        registries_routing_test,
     )
