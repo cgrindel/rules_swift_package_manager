@@ -146,7 +146,6 @@ _macos_single_bazel_version_test_examples = [
     # the generated targets, so the Tools5_Mode6 and Tools6 assertions fail.
     "language_modes_example",
     "local_binary_zip_example",
-    "local_package_external_manifest_example",
     "lottie_ios_example",
     "messagekit_example",
     "modulemap_comments_example",
