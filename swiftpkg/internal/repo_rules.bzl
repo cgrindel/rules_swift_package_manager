@@ -49,7 +49,7 @@ A JSON file that contains a mapping of Swift products and Swift modules.\
         doc = """\
 The minimum OS version per platform (`ios`, `macos`, `tvos`, `visionos`, \
 `watchos`) for a package that doesn't declare that platform, in place of the \
-SDK minimum from `package_repos` (or SwiftPM's oldest supported version). \
+SDK minimum from `rspm_info` (or SwiftPM's oldest supported version). \
 Declared versions are unchanged. Set by the \
 `swift_deps.configure_default_minimum_os` tag.\
 """,
@@ -66,7 +66,7 @@ collisions with same-named modules elsewhere in the build (e.g. when using \
 explicit module maps).\
 """,
     ),
-    "package_repos": attr.label(
+    "rspm_info": attr.label(
         doc = """\
 A file at the root of a repository that marks the Swift packages declared \
 alongside this one, with an empty `declared/<repo_name>` file for each, and \

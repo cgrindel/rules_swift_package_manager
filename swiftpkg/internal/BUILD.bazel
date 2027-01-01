@@ -240,12 +240,12 @@ bzl_library(
     deps = [
         ":bazel_repo_names",
         ":bazel_target_mods",
-        ":declared_repos",
         ":manual_target_deps",
         ":minimum_os_versions",
         ":pkginfo_dependencies",
         ":pkginfos",
         ":repository_utils",
+        ":rspm_info",
     ],
 )
 
@@ -528,12 +528,6 @@ bzl_library(
 )
 
 bzl_library(
-    name = "declared_repos",
-    srcs = ["declared_repos.bzl"],
-    visibility = ["//swiftpkg:__subpackages__"],
-)
-
-bzl_library(
     name = "link_types",
     srcs = ["link_types.bzl"],
     visibility = ["//swiftpkg:__subpackages__"],
@@ -566,6 +560,12 @@ bzl_library(
 bzl_library(
     name = "resource_bundle_infoplist",
     srcs = ["resource_bundle_infoplist.bzl"],
+    visibility = ["//swiftpkg:__subpackages__"],
+)
+
+bzl_library(
+    name = "rspm_info",
+    srcs = ["rspm_info.bzl"],
     visibility = ["//swiftpkg:__subpackages__"],
 )
 

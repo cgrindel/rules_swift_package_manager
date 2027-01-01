@@ -4,7 +4,6 @@ load("@bazel_skylib//lib:dicts.bzl", "dicts")
 load("@bazel_skylib//lib:paths.bzl", "paths")
 load("//swiftpkg/internal:bazel_repo_names.bzl", "bazel_repo_names")
 load("//swiftpkg/internal:bazel_target_mods.bzl", "bazel_target_mods")
-load("//swiftpkg/internal:declared_repos.bzl", "declared_repos")
 load("//swiftpkg/internal:header_symlinks.bzl", "header_symlinks")
 load("//swiftpkg/internal:local_swift_package.bzl", "local_swift_package")
 load("//swiftpkg/internal:minimum_os_platforms.bzl", "minimum_os_platforms")
@@ -14,6 +13,7 @@ load("//swiftpkg/internal:pkginfos.bzl", "pkginfos")
 load("//swiftpkg/internal:registry_swift_package.bzl", "registry_swift_package")
 load("//swiftpkg/internal:repo_rules.bzl", "repo_rules")
 load("//swiftpkg/internal:repository_utils.bzl", "repository_utils")
+load("//swiftpkg/internal:rspm_info.bzl", "rspm_info")
 load("//swiftpkg/internal:swift_deps_info.bzl", "swift_deps_info")
 load("//swiftpkg/internal:swift_package.bzl", "PATCH_ATTRS", "TOOL_ATTRS", "swift_package")
 load("//swiftpkg/internal:swift_package_tool_attrs.bzl", "swift_package_tool_attrs")
@@ -530,7 +530,7 @@ def _declare_pkgs_from_package(
     # Mark every package repository declared below so that each package
     # repository can read the effective minimum OS versions of the
     # dependencies that exist without failing on ones that do not.
-    package_repos = _declare_package_repos(all_deps_by_id, from_package)
+    rspm_info_label = _declare_rspm_info(all_deps_by_id, from_package)
 
     # Declare the Bazel repositories.
     for dep in all_deps_by_id.values():
@@ -572,7 +572,7 @@ the Swift package to make it available.\
                     [],
                 ),
             ),
-            package_repos,
+            rspm_info_label,
             _inference_settings(
                 inference_config,
                 dep.name,
@@ -593,22 +593,23 @@ the Swift package to make it available.\
 
     return direct_dep_repo_names
 
-_DECLARED_REPOS_REPO_NAME = "swift_deps_declared_repos"
+_RSPM_INFO_REPO_NAME = "swift_deps_rspm_info"
 
-def _swift_deps_declared_repos_impl(repository_ctx):
+def _swift_deps_rspm_info_impl(repository_ctx):
     # One empty marker per declared repository. A package repository checks,
     # and watches, only the markers of its own dependencies (see
     # `pkg_ctxs.bzl`). A single list of every repository would make each
     # package depend on every other one, so that adding, removing or renaming
-    # any package would refetch all of them.
+    # any package would refetch all of them. The SDK minimums go in their own
+    # file, which every package reads and which changes only with Xcode.
     for repo_name in repository_ctx.attr.repo_names:
         repository_ctx.file(
-            "{}/{}".format(declared_repos.DIRECTORY, repo_name),
+            "{}/{}".format(rspm_info.DECLARED_DIRECTORY, repo_name),
             "",
             executable = False,
         )
     repository_ctx.file(
-        declared_repos.SDK_MINIMUM_OS_FILE,
+        rspm_info.SDK_MINIMUM_OS_FILE,
         content = json.encode_indent(
             _read_sdk_minimum_os(repository_ctx),
             indent = "  ",
@@ -667,8 +668,8 @@ def _read_sdk_minimum_os(repository_ctx):
             versions[platform] = minimum
     return versions
 
-_swift_deps_declared_repos = repository_rule(
-    implementation = _swift_deps_declared_repos_impl,
+_swift_deps_rspm_info = repository_rule(
+    implementation = _swift_deps_rspm_info_impl,
     attrs = dicts.add(repo_rules.env_attrs, {
         "repo_names": attr.string_list(
             doc = "The names of every Swift package repository declared by the extension.",
@@ -677,13 +678,13 @@ _swift_deps_declared_repos = repository_rule(
     doc = """\
 Marks the Swift package repositories declared by the `swift_deps` extension \
 with one `declared/<repo_name>` file each, and records the selected Xcode's \
-SDK minimum deployment targets.\
+SDK minimum deployment targets in `sdk_minimum_os.json`.\
 """,
 )
 
-def _declare_package_repos(all_deps_by_id, from_package):
-    _swift_deps_declared_repos(
-        name = _DECLARED_REPOS_REPO_NAME,
+def _declare_rspm_info(all_deps_by_id, from_package):
+    _swift_deps_rspm_info(
+        name = _RSPM_INFO_REPO_NAME,
         env = from_package.env or None,
         env_inherit = from_package.env_inherit or None,
         repo_names = sorted([
@@ -691,7 +692,7 @@ def _declare_package_repos(all_deps_by_id, from_package):
             for identity in all_deps_by_id.keys()
         ]),
     )
-    return "@{}//:BUILD.bazel".format(_DECLARED_REPOS_REPO_NAME)
+    return "@{}//:BUILD.bazel".format(_RSPM_INFO_REPO_NAME)
 
 def _unresolved_swift_package_repo_impl(repository_ctx):
     repository_ctx.file("BUILD.bazel", "# NOTE: This is a placeholder for unresolved Swift packages.")
@@ -716,7 +717,7 @@ def _declare_pkg_from_dependency(
         dep_module_aliases,
         bazel_workspace_root,
         target_mods,
-        package_repos,
+        rspm_info_label,
         inference_settings,
         minimum_os_defaults = {},
         # Test seam: tests pass fake rules to capture the generated repos.
@@ -796,9 +797,9 @@ def _declare_pkg_from_dependency(
             module_aliases = module_aliases,
             dep_module_aliases = dep_module_aliases,
             bazel_target_mods = target_mods,
-            package_repos = package_repos,
+            rspm_info = rspm_info_label,
             minimum_os_defaults = minimum_os_defaults,
-            **inference_settings,
+            **inference_settings
         )
 
     elif dep.file_system:
@@ -832,9 +833,9 @@ in the lock file and will not be portable across machines.\
             module_aliases = module_aliases,
             dep_module_aliases = dep_module_aliases,
             bazel_target_mods = target_mods,
-            package_repos = package_repos,
+            rspm_info = rspm_info_label,
             minimum_os_defaults = minimum_os_defaults,
-            **inference_settings,
+            **inference_settings
         )
 
     elif dep.registry:
@@ -877,9 +878,9 @@ in the lock file and will not be portable across machines.\
             module_aliases = module_aliases,
             dep_module_aliases = dep_module_aliases,
             bazel_target_mods = target_mods,
-            package_repos = package_repos,
+            rspm_info = rspm_info_label,
             minimum_os_defaults = minimum_os_defaults,
-            **inference_settings,
+            **inference_settings
         )
 
 def _declare_swift_package_repo(name, from_package, config_swift_package):
@@ -897,7 +898,7 @@ def _declare_swift_package_repo(name, from_package, config_swift_package):
         ),
         netrc = from_package.netrc,
         registries = from_package.registries,
-        **config_swift_package_kwargs,
+        **config_swift_package_kwargs
     )
 
 _MINIMUM_OS_PLATFORMS = ["ios", "macos", "tvos", "visionos", "watchos"]

@@ -2,12 +2,12 @@
 
 load(":bazel_repo_names.bzl", "bazel_repo_names")
 load(":bazel_target_mods.bzl", btm = "bazel_target_mods")
-load(":declared_repos.bzl", "declared_repos")
 load(":manual_target_deps.bzl", "manual_target_deps")
 load(":minimum_os_versions.bzl", "minimum_os_versions")
 load(":pkginfo_dependencies.bzl", "pkginfo_dependencies")
 load(":pkginfos.bzl", "pkginfos", "target_types")
 load(":repository_utils.bzl", "repository_utils")
+load(":rspm_info.bzl", "rspm_info")
 
 # Written to the root of every generated package repository. Holds the
 # package's effective minimum OS versions per platform (declared floors raised
@@ -162,23 +162,19 @@ def _read_sdk_minimum_os(repository_ctx):
 
     Returns:
         A `dict` mapping platform names to version `string` values; empty
-        without the `package_repos` file or off macOS.
+        without the `rspm_info` attribute or off macOS.
     """
-    package_repos_label = getattr(repository_ctx.attr, "package_repos", None)
-    if package_repos_label == None:
+    rspm_info_label = getattr(repository_ctx.attr, "rspm_info", None)
+    if rspm_info_label == None:
         return {}
-    return json.decode(repository_ctx.read(
-        package_repos_label.same_package_label(
-            declared_repos.SDK_MINIMUM_OS_FILE,
-        ),
-    ))
+    return rspm_info.read_sdk_minimum_os(repository_ctx, rspm_info_label)
 
 def _read_dep_minimum_os_versions(repository_ctx, pkg_info):
     """Reads the effective minimum OS versions of this package's dependencies.
 
     Dependency repositories are declared by the same module extension as this
     repository, so they share its canonical name prefix. Only dependencies that
-    the `package_repos` repository marks as declared are read: referencing an
+    the `rspm_info` repository marks as declared are read: referencing an
     undeclared repository fails the fetch, and a dependency can legitimately
     be absent (e.g. pruned from `Package.resolved` by SwiftPM's target-based
     resolution). Repositories without the versions file (unresolved
@@ -192,8 +188,8 @@ def _read_dep_minimum_os_versions(repository_ctx, pkg_info):
         A `dict` mapping dependency identities to the `dict` each dependency
         exported (see `minimum_os_versions.new_exported`).
     """
-    package_repos_label = getattr(repository_ctx.attr, "package_repos", None)
-    if package_repos_label == None:
+    rspm_info_label = getattr(repository_ctx.attr, "rspm_info", None)
+    if rspm_info_label == None:
         return {}
 
     package_name = repository_utils.package_name(repository_ctx)
@@ -208,9 +204,9 @@ repository name '{name}'.\
     dep_versions = {}
     for identity in _referenced_dependency_identities(pkg_info):
         dep_repo_name = bazel_repo_names.from_identity(identity)
-        if not declared_repos.is_declared(
+        if not rspm_info.is_declared(
             repository_ctx,
-            package_repos_label,
+            rspm_info_label,
             dep_repo_name,
         ):
             continue
