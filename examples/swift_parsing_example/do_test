@@ -29,3 +29,159 @@ assert_match "user=frodo host=shire.example" "${output}"
 wrapper="$( "${bazel}" query --output=build '@swiftpkg_locallow//:LocalLow.rspm' 2>/dev/null )"
 assert_match 'macos_minimum_os = "13.0"' "${wrapper}"
 assert_match 'ios_minimum_os = "16.0"' "${wrapper}"
+
+# LocalLow must record only its own dependency's `declared/` marker and the
+# SDK minimums from the swift_deps_rspm_info repository, not anything that
+# lists every package repository. Otherwise adding, removing or renaming any
+# package would refetch every package into a new repo contents cache entry.
+# Bazel writes a repository's recorded inputs to
+# `<output_base>/external/@<canonical name>.marker`.
+output_base="$("${bazel}" info output_base 2>/dev/null)"
+marker_files=("${output_base}"/external/@*swiftpkg_locallow.marker)
+[[ -f "${marker_files[0]}" ]] || (
+  echo >&2 "Expected a marker file for swiftpkg_locallow in" \
+    "${output_base}/external"
+  exit 1
+)
+rspm_info_inputs="$(
+  grep -o 'swift_deps_rspm_info//[^ ]*' "${marker_files[0]}" | sort -u || true
+)"
+expected_rspm_info_inputs="swift_deps_rspm_info//declared/swiftpkg_localhigh
+swift_deps_rspm_info//sdk_minimum_os.json"
+[[ "${rspm_info_inputs}" == "${expected_rspm_info_inputs}" ]] || (
+  echo >&2 "Expected swiftpkg_locallow to record only" \
+    "declared/swiftpkg_localhigh and sdk_minimum_os.json from" \
+    "swift_deps_rspm_info, found:"
+  echo >&2 "${rspm_info_inputs}"
+  exit 1
+)
+
+# Adding or removing a package must refetch only the packages whose
+# dependencies changed. A refetch deletes and recreates a repository that is
+# not in the repo contents cache, and points one that is at a new cache entry.
+# So a sentinel file left in the former, or the symlink target of the latter,
+# shows whether a repository was fetched again.
+sentinel_name=".rspm_refetch_sentinel"
+work_dir="$(mktemp -d)"
+
+repo_dir() {
+  local repo="${1}"
+  local dirs=("${output_base}"/external/*+"${repo}")
+  if [[ ! -e "${dirs[0]}" ]]; then
+    echo >&2 "Expected a fetched repository for ${repo} in" \
+      "${output_base}/external"
+    exit 1
+  fi
+  echo "${dirs[0]}"
+}
+
+# Leaves a sentinel in a repository that is not in the repo contents cache.
+mark_fetched() {
+  local dir
+  dir="$(repo_dir "${1}")"
+  if [[ ! -L "${dir}" ]]; then
+    touch "${dir}/${sentinel_name}"
+  fi
+}
+
+# Prints a value that changes whenever the repository is fetched again.
+fetch_state() {
+  local dir
+  dir="$(repo_dir "${1}")"
+  if [[ -L "${dir}" ]]; then
+    readlink "${dir}"
+  elif [[ -e "${dir}/${sentinel_name}" ]]; then
+    echo "not refetched"
+  else
+    echo "refetched"
+  fi
+}
+
+# Writes Package.resolved from the original with a pin added (a JSON object)
+# or removed (an identity). It replaces the workspace file rather than writing
+# through a symlink to the source tree.
+write_resolved() {
+  local action="${1}"
+  local value="${2}"
+  rm -f Package.resolved
+  python3 -c '
+import json, sys
+resolved = json.load(open(sys.argv[1]))
+action, value = sys.argv[2], sys.argv[3]
+if action == "add":
+    resolved["pins"].append(json.loads(value))
+else:
+    resolved["pins"] = [
+        pin for pin in resolved["pins"] if pin["identity"] != value
+    ]
+print(json.dumps(resolved, indent=2))
+' "${work_dir}/Package.resolved" "${action}" "${value}" >Package.resolved
+}
+
+restore_resolved() {
+  rm -f Package.resolved
+  cp "${work_dir}/Package.resolved" Package.resolved
+}
+
+cp -L Package.resolved "${work_dir}/Package.resolved"
+trap 'restore_resolved; rm -rf "${work_dir}"' EXIT
+
+# Declaring an unrelated package refetches none of the others. A pin that only
+# Package.resolved lists is enough for `swift_deps` to declare it, and nothing
+# builds it, so it is never downloaded.
+unrelated_repos=(swiftpkg_locallow swiftpkg_localhigh swiftpkg_swift_parsing)
+states_before=()
+for repo in "${unrelated_repos[@]}"; do
+  mark_fetched "${repo}"
+  states_before+=("$(fetch_state "${repo}")")
+done
+
+write_resolved add '{
+  "identity": "swift-argument-parser",
+  "kind": "remoteSourceControl",
+  "location": "https://github.com/apple/swift-argument-parser",
+  "state": {
+    "revision": "41982a3656a71c768319979febd796c6fd111d5c",
+    "version": "1.5.0"
+  }
+}'
+"${bazel}" build //...
+
+# Guard against a build that never saw the new package.
+new_repo="swiftpkg_swift_argument_parser"
+if ! {
+  find "${output_base}"/external/*+swift_deps_* -name "${new_repo}"
+  grep -rl "${new_repo}" "${output_base}"/external/*+swift_deps_* || true
+} | grep -q .; then
+  echo >&2 "Expected swift_deps to declare ${new_repo}."
+  exit 1
+fi
+
+for i in "${!unrelated_repos[@]}"; do
+  repo="${unrelated_repos[${i}]}"
+  state_after="$(fetch_state "${repo}")"
+  if [[ "${state_after}" != "${states_before[${i}]}" ]]; then
+    echo >&2 "Expected ${repo} not to be refetched after declaring an" \
+      "unrelated package. Before: ${states_before[${i}]}," \
+      "after: ${state_after}"
+    exit 1
+  fi
+done
+
+# A package that checked a dependency that was not declared is refetched once
+# that dependency is declared.
+write_resolved remove swift-case-paths
+"${bazel}" fetch --repo=@swiftpkg_swift_parsing
+mark_fetched swiftpkg_swift_parsing
+state_without_dep="$(fetch_state swiftpkg_swift_parsing)"
+
+restore_resolved
+"${bazel}" fetch --repo=@swiftpkg_swift_parsing
+state_with_dep="$(fetch_state swiftpkg_swift_parsing)"
+if [[ "${state_with_dep}" == "${state_without_dep}" ]]; then
+  echo >&2 "Expected swiftpkg_swift_parsing to be refetched after its" \
+    "swift-case-paths dependency was declared again."
+  exit 1
+fi
+
+"${bazel}" build //...

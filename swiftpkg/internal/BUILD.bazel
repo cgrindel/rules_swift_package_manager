@@ -245,6 +245,7 @@ bzl_library(
         ":pkginfo_dependencies",
         ":pkginfos",
         ":repository_utils",
+        ":rspm_info",
     ],
 )
 
@@ -559,6 +560,12 @@ bzl_library(
 bzl_library(
     name = "resource_bundle_infoplist",
     srcs = ["resource_bundle_infoplist.bzl"],
+    visibility = ["//swiftpkg:__subpackages__"],
+)
+
+bzl_library(
+    name = "rspm_info",
+    srcs = ["rspm_info.bzl"],
     visibility = ["//swiftpkg:__subpackages__"],
 )
 

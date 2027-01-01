@@ -49,7 +49,7 @@ A JSON file that contains a mapping of Swift products and Swift modules.\
         doc = """\
 The minimum OS version per platform (`ios`, `macos`, `tvos`, `visionos`, \
 `watchos`) for a package that doesn't declare that platform, in place of the \
-SDK minimum from `package_repos` (or SwiftPM's oldest supported version). \
+SDK minimum from `rspm_info` (or SwiftPM's oldest supported version). \
 Declared versions are unchanged. Set by the \
 `swift_deps.configure_default_minimum_os` tag.\
 """,
@@ -66,17 +66,20 @@ collisions with same-named modules elsewhere in the build (e.g. when using \
 explicit module maps).\
 """,
     ),
-    "package_repos": attr.label(
+    "rspm_info": attr.label(
         doc = """\
-A JSON file listing the Bazel repository names of every Swift package declared \
-alongside this one and the selected Xcode SDKs' minimum deployment targets \
-(`{"repo_names": [...], "sdk_minimum_os": {...}}`). When set, this package's \
-generated targets build against the highest minimum OS version found among \
-the package's own platform declarations and the effective versions of the \
-packages it depends on, matching `swift build`, and platforms it doesn't \
-declare default to the SDK minimum. Set by the `swift_deps` bzlmod extension; \
-when unset only the package's own declarations and SwiftPM's fallbacks are \
-used.\
+A file at the root of a repository that marks the Swift packages declared \
+alongside this one, with an empty `declared/<repo_name>` file for each, and \
+holds the selected Xcode SDKs' minimum deployment targets in \
+`sdk_minimum_os.json`. Only the markers of this package's own dependencies \
+are checked and watched, so a change to the set of declared packages \
+refetches only the packages whose dependencies changed. When set, this \
+package's generated targets build against the highest minimum OS version \
+found among the package's own platform declarations and the effective \
+versions of the declared packages it depends on, matching `swift build`, and \
+platforms it doesn't declare default to the SDK minimum. Set by the \
+`swift_deps` bzlmod extension; when unset only the package's own \
+declarations and SwiftPM's fallbacks are used.\
 """,
     ),
     "system_sdk_deps": attr.bool(

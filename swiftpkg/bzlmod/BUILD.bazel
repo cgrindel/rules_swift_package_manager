@@ -25,6 +25,7 @@ bzl_library(
         "//swiftpkg/internal:registry_swift_package",
         "//swiftpkg/internal:repo_rules",
         "//swiftpkg/internal:repository_utils",
+        "//swiftpkg/internal:rspm_info",
         "//swiftpkg/internal:swift_deps_info",
         "//swiftpkg/internal:swift_package",
         "//swiftpkg/internal:swift_package_tool",
