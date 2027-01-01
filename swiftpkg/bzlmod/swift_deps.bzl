@@ -369,19 +369,16 @@ def _declare_pkgs_from_package(
     debug_path = module_ctx.path(".")
     workspace_root = str(pkg_swift.dirname)
 
-    # The Bazel workspace root is the directory that the `local_swift_package`
-    # repository rule resolves relative paths against (its
-    # `repository_ctx.workspace_root`). It is derived from the `swift` label so
-    # that it is correct even when `Package.swift` lives in a subdirectory
-    # (e.g. `swift = "//:swift/Package.swift"`), in which case it differs from
+    # The Bazel workspace root is the root of the repository that contains the
+    # `swift` label. The `local_swift_package` repository rule resolves
+    # relative paths against it. It is derived from the `swift` label so that
+    # it is correct even when `Package.swift` lives in a subdirectory (e.g.
+    # `swift = "//:swift/Package.swift"`), in which case it differs from
     # `workspace_root` above.
-    swift_repo_rel = paths.join(from_package.swift.package, from_package.swift.name)
-    swift_suffix = "/" + swift_repo_rel
-    abs_pkg_swift = str(pkg_swift)
-    if abs_pkg_swift.endswith(swift_suffix):
-        bazel_workspace_root = abs_pkg_swift[:-len(swift_suffix)]
-    else:
-        bazel_workspace_root = workspace_root
+    bazel_workspace_root = repository_utils.repo_root_from_label_path(
+        str(pkg_swift),
+        from_package.swift,
+    )
 
     root_cached_json_directory = None
     if from_package.cached_json_directory:
@@ -800,13 +797,16 @@ def _declare_pkg_from_dependency(
     elif dep.file_system:
         # Store the local package path relative to the Bazel workspace root so
         # the lock file stays portable across machines and checkouts. The
-        # `local_swift_package` rule re-absolutizes a relative path against its
-        # `repository_ctx.workspace_root` at fetch time. Packages outside the
-        # workspace root cannot be made portable and are left absolute.
+        # `local_swift_package` rule re-absolutizes a relative path at fetch
+        # time against the root of the `path_anchor` repository, or against
+        # its `repository_ctx.workspace_root` when no anchor is set. Packages
+        # outside the workspace root cannot be made portable and are left
+        # absolute.
         local_path = repository_utils.relativize_repo_path(
             dep.file_system.path,
             bazel_workspace_root,
         )
+        path_anchor = None
         if paths.is_absolute(local_path):
             # buildifier: disable=print
             print("""
@@ -814,6 +814,10 @@ WARNING: local Swift package '{identity}' resolves to '{path}', which is \
 outside the Bazel workspace root. Its path will be stored as an absolute path \
 in the lock file and will not be portable across machines.\
 """.format(identity = dep.identity, path = local_path))
+        elif from_package.swift.repo_name != "":
+            # `Package.swift` is in another repository, so the relative path
+            # must be resolved against that repository's root.
+            path_anchor = from_package.swift
         package_rules.local(
             name = name,
             bazel_package_name = name,
@@ -821,6 +825,7 @@ in the lock file and will not be portable across machines.\
             env = from_package.env,
             env_inherit = from_package.env_inherit,
             path = local_path,
+            path_anchor = path_anchor,
             dependencies_index = None,
             build_file = build_file,
             cached_json_directory = cached_json_directory,

@@ -458,6 +458,7 @@ def _inference_repository_routing_test(ctx):
         resolved = None,
         make_files_read_only = False,
         netrc = None,
+        swift = Label("//:Package.swift"),
     )
     for kind in ["git", "local", "registry"]:
         for sdk, binary in [(False, False), (True, False), (False, True), (True, True)]:
@@ -496,6 +497,75 @@ def _inference_repository_routing_test(ctx):
 
 inference_repository_routing_test = unittest.make(_inference_repository_routing_test)
 
+def _local_path_anchor_routing_test(ctx):
+    env = unittest.begin(ctx)
+
+    main_swift = Label("//:Package.swift")
+    other_swift = Label("@bazel_skylib//:Package.swift")
+    tests = [
+        struct(
+            msg = "main repository label sets no anchor",
+            swift = main_swift,
+            dep_path = "/workspace/foo",
+            exp_path = "foo",
+            exp_anchor = None,
+        ),
+        struct(
+            msg = "other repository label sets the anchor",
+            swift = other_swift,
+            dep_path = "/workspace/foo",
+            exp_path = "foo",
+            exp_anchor = other_swift,
+        ),
+        struct(
+            msg = "absolute path sets no anchor",
+            swift = other_swift,
+            dep_path = "/elsewhere/foo",
+            exp_path = "/elsewhere/foo",
+            exp_anchor = None,
+        ),
+    ]
+    for t in tests:
+        calls = []
+        from_package = struct(
+            env = {},
+            env_inherit = [],
+            swift = t.swift,
+        )
+        dep = struct(
+            name = "foo",
+            identity = "foo",
+            source_control = None,
+            file_system = struct(path = t.dep_path),
+            registry = None,
+        )
+        swift_deps_test_utils.declare_pkg_from_dependency(
+            dep,
+            None,
+            from_package,
+            None,
+            None,
+            {},
+            {},
+            "",
+            "/workspace",
+            "",
+            None,
+            {},
+            package_rules = struct(
+                git = None,
+                local = lambda **kwargs: calls.append(kwargs),
+                registry = None,
+            ),
+        )
+        asserts.equals(env, 1, len(calls), t.msg)
+        asserts.equals(env, t.exp_path, calls[0]["path"], t.msg)
+        asserts.equals(env, t.exp_anchor, calls[0]["path_anchor"], t.msg)
+
+    return unittest.end(env)
+
+local_path_anchor_routing_test = unittest.make(_local_path_anchor_routing_test)
+
 def _header_symlinks_routing_test(ctx):
     env = unittest.begin(ctx)
     calls = []
@@ -510,6 +580,7 @@ def _header_symlinks_routing_test(ctx):
         resolved = None,
         make_files_read_only = False,
         netrc = None,
+        swift = Label("//:Package.swift"),
     )
     for kind in ["git", "local", "registry"]:
         for mode in [None, "warn", "ignore", "replace"]:
@@ -601,6 +672,7 @@ def _declare_pkg_with_patches(dep):
         resolved = None,
         make_files_read_only = False,
         netrc = None,
+        swift = Label("//:Package.swift"),
     )
     swift_deps_test_utils.declare_pkg_from_dependency(
         dep,
@@ -971,6 +1043,7 @@ def _minimum_os_defaults_repository_routing_test(ctx):
         resolved = None,
         make_files_read_only = False,
         netrc = None,
+        swift = Label("//:Package.swift"),
     )
     for kind in ["git", "local", "registry"]:
         dep = struct(
@@ -1111,6 +1184,7 @@ def swift_deps_test_suite():
         minimum_os_defaults_repository_routing_test,
         read_sdk_minimum_os_test,
         header_symlinks_routing_test,
+        local_path_anchor_routing_test,
         configure_package_patches_git_test,
         configure_package_patches_registry_test,
         bazel_target_mods_by_repo_test,

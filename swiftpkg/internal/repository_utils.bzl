@@ -253,6 +253,25 @@ def _relativize_repo_path(path, workspace_root):
         return path[len(prefix):]
     return path
 
+def _repo_root_from_label_path(path, label):
+    """Derive the root of the repository that contains a file label.
+
+    The root is found by removing the label's `<package>/<name>` from the end
+    of the file's absolute path. If the path does not end with that suffix,
+    the file's directory is returned.
+
+    Args:
+        path: The absolute path of the file named by `label` as a `string`.
+        label: The `Label` of the file.
+
+    Returns:
+        The absolute path of the repository root as a `string`.
+    """
+    suffix = "/" + paths.join(label.package, label.name)
+    if path.endswith(suffix):
+        return path[:-len(suffix)]
+    return paths.dirname(path)
+
 def _replace_working_directory(json_str, working_directory):
     """Replace the working directory prefix in a JSON string.
 
@@ -285,6 +304,7 @@ repository_utils = struct(
     package_name = _package_name,
     parsed_json_from_spm_command = _parsed_json_from_spm_command,
     relativize_repo_path = _relativize_repo_path,
+    repo_root_from_label_path = _repo_root_from_label_path,
     replace_working_directory = _replace_working_directory,
     struct_to_kwargs = _struct_to_kwargs,
 )

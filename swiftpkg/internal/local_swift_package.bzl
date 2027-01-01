@@ -10,6 +10,7 @@ load("@cgrindel_bazel_starlib//bzllib:defs.bzl", "lists")
 load(":header_symlinks.bzl", "header_symlinks")
 load(":pkg_ctxs.bzl", "pkg_ctxs")
 load(":repo_rules.bzl", "repo_rules")
+load(":repository_utils.bzl", "repository_utils")
 
 # Ignore the .build directory because we will need to create our own
 _CODE_IGNORE_LIST = [".", "..", ".build"]
@@ -41,10 +42,15 @@ def _local_swift_package_impl(repository_ctx):
 
     orig_code_path = repository_ctx.attr.path
     if not paths.is_absolute(orig_code_path):
-        orig_code_path = paths.join(
-            str(repository_ctx.workspace_root),
-            orig_code_path,
-        )
+        path_anchor = repository_ctx.attr.path_anchor
+        if path_anchor:
+            path_root = repository_utils.repo_root_from_label_path(
+                str(repository_ctx.path(path_anchor)),
+                path_anchor,
+            )
+        else:
+            path_root = str(repository_ctx.workspace_root)
+        orig_code_path = paths.join(path_root, orig_code_path)
 
     orig_files = _list_contents(
         repository_ctx,
@@ -114,6 +120,12 @@ a workspace-relative path here whenever the package is inside the workspace \
 root so that the lock file remains portable across machines.\
 """,
         mandatory = True,
+    ),
+    "path_anchor": attr.label(
+        doc = """\
+A file whose repository root a relative `path` is resolved against. When not \
+set, a relative `path` is resolved against the workspace root.\
+""",
     ),
 }
 

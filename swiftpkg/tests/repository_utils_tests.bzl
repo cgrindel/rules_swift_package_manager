@@ -189,6 +189,42 @@ prefix-safe: sibling sharing a prefix is not relativized (GH-2405)\
 
 relativize_repo_path_test = unittest.make(_relativize_repo_path_test)
 
+def _repo_root_from_label_path_test(ctx):
+    env = unittest.begin(ctx)
+
+    tests = [
+        struct(
+            msg = "root-package label",
+            path = "/out/external/spm/Package.swift",
+            label = Label("@bazel_skylib//:Package.swift"),
+            expected = "/out/external/spm",
+        ),
+        struct(
+            msg = "label in a subpackage",
+            path = "/path/to/MyApp/swift/Package.swift",
+            label = Label("//swift:Package.swift"),
+            expected = "/path/to/MyApp",
+        ),
+        struct(
+            msg = "path without the label suffix falls back to its directory",
+            path = "/somewhere/else/Package.swift",
+            label = Label("//swift:Package.swift"),
+            expected = "/somewhere/else",
+        ),
+    ]
+    for test in tests:
+        actual = repository_utils.repo_root_from_label_path(
+            test.path,
+            test.label,
+        )
+        asserts.equals(env, test.expected, actual, test.msg)
+
+    return unittest.end(env)
+
+repo_root_from_label_path_test = unittest.make(
+    _repo_root_from_label_path_test,
+)
+
 def _spm_ctx(os_name, stdout):
     calls = []
 
@@ -256,5 +292,6 @@ def repository_utils_test_suite():
         exec_spm_command_sdkroot_test,
         parsed_json_windows_paths_test,
         relativize_repo_path_test,
+        repo_root_from_label_path_test,
         replace_working_directory_test,
     )
