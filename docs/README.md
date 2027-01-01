@@ -7,6 +7,8 @@
   [rules and macros documentation].
 - If you are interested in learning more about the rules used to help build the external Swift
   packages, check out the [internal rules and macros documentation].
+- To change the `swift package` flags or add a missing dependency to a generated target, check out
+  [how to configure Swift packages](configure_swift_packages.md).
 - If you need to change an attribute on a generated Bazel target, check out the [modifying generated
   Bazel targets documentation].
 - For the rules_swift dependency upgrade and explicit modules setup, see the
