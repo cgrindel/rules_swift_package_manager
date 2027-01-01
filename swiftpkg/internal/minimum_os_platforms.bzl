@@ -5,9 +5,10 @@ load(
     spm_platforms = "platforms",
 )
 
-def _platform_config(platform, attr_name, option, fallback):
+def _platform_config(platform, sdk_name, attr_name, option, fallback):
     return struct(
         platform = platform,
+        sdk_name = sdk_name,
         attr_name = attr_name,
         option = option,
         fallback = fallback,
@@ -20,24 +21,28 @@ def _platform_config(platform, attr_name, option, fallback):
 _CONFIGS = [
     _platform_config(
         platform = spm_platforms.ios,
+        sdk_name = "iphoneos",
         attr_name = "ios_minimum_os",
         option = "//command_line_option:ios_minimum_os",
         fallback = "12.0",
     ),
     _platform_config(
         platform = spm_platforms.macos,
+        sdk_name = "macosx",
         attr_name = "macos_minimum_os",
         option = "//command_line_option:macos_minimum_os",
         fallback = "10.13",
     ),
     _platform_config(
         platform = spm_platforms.tvos,
+        sdk_name = "appletvos",
         attr_name = "tvos_minimum_os",
         option = "//command_line_option:tvos_minimum_os",
         fallback = "12.0",
     ),
     _platform_config(
         platform = spm_platforms.visionos,
+        sdk_name = "xros",
         attr_name = "visionos_minimum_os",
         # Bazel/apple_support currently expose visionOS through the generic
         # C++ minimum OS flag.
@@ -46,6 +51,7 @@ _CONFIGS = [
     ),
     _platform_config(
         platform = spm_platforms.watchos,
+        sdk_name = "watchos",
         attr_name = "watchos_minimum_os",
         option = "//command_line_option:watchos_minimum_os",
         fallback = "4.0",

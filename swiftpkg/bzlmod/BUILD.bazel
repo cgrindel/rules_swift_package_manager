@@ -56,6 +56,8 @@ bzl_library(
         ":swift_deps_common",
         "//swiftpkg/internal:bazel_target_mods",
         "//swiftpkg/internal:header_symlinks",
+        "//swiftpkg/internal:minimum_os_versions",
+        "//swiftpkg/internal:slices",
         "//swiftpkg/internal:swift_package",
         "//swiftpkg/internal:swift_package_tool_attrs",
         "@bazel_skylib//lib:dicts",

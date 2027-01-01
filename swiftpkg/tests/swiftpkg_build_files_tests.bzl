@@ -757,6 +757,46 @@ def _pkg_info(
                 ),
             ),
             pkginfos.new_target(
+                name = "ObjcxxLibraryWithResources",
+                type = "regular",
+                c99name = "ObjcxxLibraryWithResources",
+                module_type = "ClangTarget",
+                path = ".",
+                sources = [
+                    "src/foo.mm",
+                    "src/foo.h",
+                ],
+                source_paths = [
+                    "src/",
+                ],
+                public_hdrs_path = "include",
+                resources = [
+                    pkginfos.new_resource(
+                        path = "Source/ObjcxxLibraryWithResources/Resources/data.json",
+                        rule = pkginfos.new_resource_rule(
+                            process = pkginfos.new_resource_rule_process(),
+                        ),
+                    ),
+                ],
+                dependencies = [],
+                repo_name = _repo_name,
+                clang_src_info = pkginfos.new_clang_src_info(
+                    hdrs = ["include/external.h"],
+                    srcs = [
+                        "src/foo.h",
+                        "src/foo.mm",
+                    ],
+                    public_includes = ["include"],
+                    private_includes = ["src"],
+                    textual_hdrs = ["src/foo.mm"],
+                ),
+                objc_src_info = pkginfos.new_objc_src_info(
+                    builtin_frameworks = [
+                        "Foundation",
+                    ],
+                ),
+            ),
+            pkginfos.new_target(
                 name = "SystemLibraryTarget",
                 type = "system",
                 c99name = "SystemLibraryTarget",
@@ -798,6 +838,24 @@ def _pkg_info(
                     "LibraryWithBinaryTargets",
                 ],
                 repo_name = _repo_name,
+            ),
+            pkginfos.new_target(
+                name = "SwiftLibraryWithImplicitXcprivacy",
+                type = "regular",
+                c99name = "SwiftLibraryWithImplicitXcprivacy",
+                module_type = "SwiftTarget",
+                path = "Source/SwiftLibraryWithImplicitXcprivacy",
+                sources = ["SwiftLibraryWithImplicitXcprivacy.swift"],
+                resources = [
+                    pkginfos.new_resource(
+                        path = "Source/SwiftLibraryWithImplicitXcprivacy/PrivacyInfo.xcprivacy",
+                        rule = pkginfos.new_resource_rule(copy = True),
+                    ),
+                ],
+                dependencies = [],
+                repo_name = _repo_name,
+                swift_src_info = pkginfos.new_swift_src_info(),
+                implicit_xcprivacy_resources_only = True,
             ),
         ] + extra_targets,
         expose_build_targets = expose_build_targets,
@@ -1045,6 +1103,29 @@ def _minimum_os_wrapper_behavior_test(ctx):
         ":SwiftLibraryWithFilePathResource.rspm_resource_bundle_accessor" in resource_impl.attrs["srcs"],
     )
     asserts.false(env, "minimum_os_version" in resource_impl.attrs)
+
+    xcprivacy_bf = _target_build_file(
+        pkg_info,
+        "SwiftLibraryWithImplicitXcprivacy",
+    )
+    _assert_decl(
+        env,
+        xcprivacy_bf,
+        "SwiftLibraryWithImplicitXcprivacy.rspm.__impl",
+        "swift_library",
+    )
+    _assert_decl(
+        env,
+        xcprivacy_bf,
+        "SwiftLibraryWithImplicitXcprivacy.rspm_resource_bundle_accessor",
+        "resource_bundle_accessor",
+    )
+    _assert_decl(
+        env,
+        xcprivacy_bf,
+        "SwiftLibraryWithImplicitXcprivacy.rspm_resource_bundle",
+        "apple_resource_bundle",
+    )
 
     system_bf = _target_build_file(pkg_info, "SystemLibraryTarget")
     _assert_decl(env, system_bf, "SystemLibraryTarget.rspm", "spm_minimum_os_target")
@@ -2004,6 +2085,69 @@ swift_library(
 """,
         ),
         struct(
+            msg = "xcprivacy-only target: accessor gated on Apple",
+            name = "SwiftLibraryWithImplicitXcprivacy",
+            pkg_info = _pkg_info(),
+            exp = """\
+load("@build_bazel_rules_apple//apple:resources.bzl", "apple_resource_bundle")
+load("@build_bazel_rules_swift//swift:swift.bzl", "swift_library")
+load("@rules_swift_package_manager//swiftpkg/internal:minimum_os_transition.bzl", "spm_minimum_os_target")
+load("@rules_swift_package_manager//swiftpkg:build_defs.bzl", "resource_bundle_accessor", "resource_bundle_infoplist")
+
+apple_resource_bundle(
+    name = "SwiftLibraryWithImplicitXcprivacy.rspm_resource_bundle",
+    bundle_name = "MyPackage_SwiftLibraryWithImplicitXcprivacy",
+    infoplists = [":SwiftLibraryWithImplicitXcprivacy.rspm_resource_bundle_infoplist"],
+    resources = ["Source/SwiftLibraryWithImplicitXcprivacy/PrivacyInfo.xcprivacy"],
+    visibility = ["//:__subpackages__"],
+)
+
+resource_bundle_accessor(
+    name = "SwiftLibraryWithImplicitXcprivacy.rspm_resource_bundle_accessor",
+    bundle_name = "MyPackage_SwiftLibraryWithImplicitXcprivacy",
+)
+
+resource_bundle_infoplist(
+    name = "SwiftLibraryWithImplicitXcprivacy.rspm_resource_bundle_infoplist",
+    region = "en",
+)
+
+spm_minimum_os_target(
+    name = "SwiftLibraryWithImplicitXcprivacy.rspm",
+    deps = [":SwiftLibraryWithImplicitXcprivacy.rspm.__impl"],
+    ios_minimum_os = "12.0",
+    macos_minimum_os = "10.13",
+    tvos_minimum_os = "12.0",
+    visibility = ["//:__subpackages__"],
+    visionos_minimum_os = "1.0",
+    watchos_minimum_os = "4.0",
+)
+
+swift_library(
+    name = "SwiftLibraryWithImplicitXcprivacy.rspm.__impl",
+    always_include_developer_search_paths = True,
+    alwayslink = True,
+    copts = [
+        "-DSWIFT_PACKAGE",
+        "-Xcc",
+        "-DSWIFT_PACKAGE",
+    ],
+    data = select({
+        "@apple_support//configs:apple": [":SwiftLibraryWithImplicitXcprivacy.rspm_resource_bundle"],
+        "//conditions:default": [],
+    }),
+    module_name = "SwiftLibraryWithImplicitXcprivacy",
+    package_name = "MyPackage",
+    srcs = ["Source/SwiftLibraryWithImplicitXcprivacy/SwiftLibraryWithImplicitXcprivacy.swift"] + select({
+        "@apple_support//configs:apple": [":SwiftLibraryWithImplicitXcprivacy.rspm_resource_bundle_accessor"],
+        "//conditions:default": [],
+    }),
+    tags = ["manual"],
+    visibility = ["//:__subpackages__"],
+)
+""",
+        ),
+        struct(
             msg = "Swift library target with precompiled bundle resource.",
             name = "SwiftLibraryWithPrecompiledBundleResource",
             pkg_info = _pkg_info(),
@@ -2211,6 +2355,7 @@ objc_library(
         "-fmodule-name=ObjcLibraryWithResources",
         "-Iexternal/bzlmodmangled~swiftpkg_mypackage/src",
         "-include$(location :ObjcLibraryWithResources.rspm_objc_resource_bundle_accessor_hdr)",
+        "-I$(BINDIR)/external/bzlmodmangled~swiftpkg_mypackage/ObjcLibraryWithResources.rspm_objc_resource_bundle_accessor_hdr",
     ] + select({
         "@rules_swift_package_manager//config_settings/bazel/compilation_mode:dbg": ["-DDEBUG=1"],
         "//conditions:default": [],
@@ -2276,6 +2421,155 @@ swift_interop_hint(
     name = "ObjcLibraryWithResources.rspm_swift_hint",
     module_map = "ObjcLibraryWithResources.rspm_modulemap",
     module_name = "ObjcLibraryWithResources",
+)
+""",
+        ),
+        struct(
+            msg = "ObjC++ target with resources",
+            name = "ObjcxxLibraryWithResources",
+            pkg_info = _pkg_info(),
+            exp = """\
+load("@build_bazel_rules_apple//apple:resources.bzl", "apple_resource_bundle")
+load("@build_bazel_rules_swift//swift:swift.bzl", "swift_interop_hint")
+load("@rules_cc//cc:defs.bzl", "cc_library", "objc_library")
+load("@rules_swift_package_manager//swiftpkg/internal:minimum_os_transition.bzl", "spm_minimum_os_target")
+load("@rules_swift_package_manager//swiftpkg:build_defs.bzl", "generate_modulemap", "objc_resource_bundle_accessor_hdr", "objc_resource_bundle_accessor_impl", "resource_bundle_infoplist")
+
+apple_resource_bundle(
+    name = "ObjcxxLibraryWithResources.rspm_resource_bundle",
+    bundle_name = "MyPackage_ObjcxxLibraryWithResources",
+    infoplists = [":ObjcxxLibraryWithResources.rspm_resource_bundle_infoplist"],
+    resources = ["Source/ObjcxxLibraryWithResources/Resources/data.json"],
+    visibility = ["//:__subpackages__"],
+)
+
+generate_modulemap(
+    name = "ObjcxxLibraryWithResources.rspm_modulemap",
+    deps = [],
+    hdrs = ["include/external.h"],
+    module_name = "ObjcxxLibraryWithResources",
+    visibility = ["//:__subpackages__"],
+)
+
+objc_library(
+    name = "ObjcxxLibraryWithResources.rspm.__impl",
+    data = select({
+        "@apple_support//configs:apple": [":ObjcxxLibraryWithResources.rspm_resource_bundle"],
+        "//conditions:default": [],
+    }),
+    deps = [
+        ":ObjcxxLibraryWithResources.rspm_modulemap",
+        ":ObjcxxLibraryWithResources.rspm_objc",
+        ":ObjcxxLibraryWithResources.rspm_objcxx",
+    ],
+    tags = ["manual"],
+    visibility = ["//:__subpackages__"],
+)
+
+objc_library(
+    name = "ObjcxxLibraryWithResources.rspm_objc",
+    alwayslink = True,
+    aspect_hints = ["ObjcxxLibraryWithResources.rspm_swift_hint"],
+    copts = [
+        "-fblocks",
+        "-fobjc-arc",
+        "-fPIC",
+        "-DSWIFT_PACKAGE=1",
+        "-fmodule-name=ObjcxxLibraryWithResources",
+        "-Iexternal/bzlmodmangled~swiftpkg_mypackage/src",
+        "-include$(location :ObjcxxLibraryWithResources.rspm_objc_resource_bundle_accessor_hdr)",
+        "-I$(BINDIR)/external/bzlmodmangled~swiftpkg_mypackage/ObjcxxLibraryWithResources.rspm_objc_resource_bundle_accessor_hdr",
+    ] + select({
+        "@rules_swift_package_manager//config_settings/bazel/compilation_mode:dbg": ["-DDEBUG=1"],
+        "//conditions:default": [],
+    }),
+    enable_modules = True,
+    hdrs = ["include/external.h"],
+    includes = ["include"],
+    sdk_frameworks = select({
+        "@rules_swift_package_manager//config_settings/spm/platform:ios": ["Foundation"],
+        "@rules_swift_package_manager//config_settings/spm/platform:macos": ["Foundation"],
+        "@rules_swift_package_manager//config_settings/spm/platform:tvos": ["Foundation"],
+        "@rules_swift_package_manager//config_settings/spm/platform:watchos": ["Foundation"],
+        "//conditions:default": [],
+    }),
+    srcs = [
+        "src/foo.h",
+        ":ObjcxxLibraryWithResources.rspm_objc_resource_bundle_accessor_hdr",
+        ":ObjcxxLibraryWithResources.rspm_objc_resource_bundle_accessor_impl",
+    ],
+    textual_hdrs = ["src/foo.mm"],
+    visibility = ["//:__subpackages__"],
+)
+
+objc_library(
+    name = "ObjcxxLibraryWithResources.rspm_objcxx",
+    alwayslink = True,
+    aspect_hints = ["ObjcxxLibraryWithResources.rspm_swift_hint"],
+    copts = [
+        "-fblocks",
+        "-fobjc-arc",
+        "-fPIC",
+        "-DSWIFT_PACKAGE=1",
+        "-fmodule-name=ObjcxxLibraryWithResources",
+        "-Iexternal/bzlmodmangled~swiftpkg_mypackage/src",
+        "-include$(location :ObjcxxLibraryWithResources.rspm_objc_resource_bundle_accessor_hdr)",
+        "-I$(BINDIR)/external/bzlmodmangled~swiftpkg_mypackage/ObjcxxLibraryWithResources.rspm_objc_resource_bundle_accessor_hdr",
+    ] + select({
+        "@rules_swift_package_manager//config_settings/bazel/compilation_mode:dbg": ["-DDEBUG=1"],
+        "//conditions:default": [],
+    }),
+    enable_modules = True,
+    hdrs = ["include/external.h"],
+    includes = ["include"],
+    sdk_frameworks = select({
+        "@rules_swift_package_manager//config_settings/spm/platform:ios": ["Foundation"],
+        "@rules_swift_package_manager//config_settings/spm/platform:macos": ["Foundation"],
+        "@rules_swift_package_manager//config_settings/spm/platform:tvos": ["Foundation"],
+        "@rules_swift_package_manager//config_settings/spm/platform:watchos": ["Foundation"],
+        "//conditions:default": [],
+    }),
+    srcs = [
+        "src/foo.mm",
+        "src/foo.h",
+        ":ObjcxxLibraryWithResources.rspm_objc_resource_bundle_accessor_hdr",
+    ],
+    textual_hdrs = ["src/foo.mm"],
+    visibility = ["//:__subpackages__"],
+)
+
+objc_resource_bundle_accessor_hdr(
+    name = "ObjcxxLibraryWithResources.rspm_objc_resource_bundle_accessor_hdr",
+    module_name = "ObjcxxLibraryWithResources",
+)
+
+objc_resource_bundle_accessor_impl(
+    name = "ObjcxxLibraryWithResources.rspm_objc_resource_bundle_accessor_impl",
+    bundle_name = "MyPackage_ObjcxxLibraryWithResources",
+    extension = "m",
+    module_name = "ObjcxxLibraryWithResources",
+)
+
+resource_bundle_infoplist(
+    name = "ObjcxxLibraryWithResources.rspm_resource_bundle_infoplist",
+    region = "en",
+)
+
+spm_minimum_os_target(
+    name = "ObjcxxLibraryWithResources.rspm",
+    deps = [":ObjcxxLibraryWithResources.rspm.__impl"],
+    ios_minimum_os = "12.0",
+    macos_minimum_os = "10.13",
+    tvos_minimum_os = "12.0",
+    visibility = ["//:__subpackages__"],
+    visionos_minimum_os = "1.0",
+    watchos_minimum_os = "4.0",
+)
+
+swift_interop_hint(
+    name = "ObjcxxLibraryWithResources.rspm_swift_hint",
+    module_map = "ObjcxxLibraryWithResources.rspm_modulemap",
+    module_name = "ObjcxxLibraryWithResources",
 )
 """,
         ),

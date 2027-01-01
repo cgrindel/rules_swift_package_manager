@@ -290,9 +290,19 @@ def _swift_target_build_file(repository_ctx, pkg_ctx, target):
         attrs["data"] = _apple_resource_bundle_data(
             swift_apple_res_bundle_info.bundle_label_name,
         )
-        _update_attr_list("srcs", ":{}".format(
-            swift_apple_res_bundle_info.accessor_label_name,
-        ))
+        accessor = ":{}".format(swift_apple_res_bundle_info.accessor_label_name)
+        if target.implicit_xcprivacy_resources_only:
+            # The bundle exists only on Apple, so its accessor must too.
+            attrs["srcs"] = bzl_selects.to_starlark(
+                list(attrs.get("srcs", [])) + [
+                    bzl_selects.new(
+                        value = accessor,
+                        condition = "@apple_support//configs:apple",
+                    ),
+                ],
+            )
+        else:
+            _update_attr_list("srcs", accessor)
 
     if is_library_target:
         load_stmts = [swift_library_load_stmt, spm_minimum_os_target_load_stmt]
@@ -797,6 +807,12 @@ def _clang_target_build_file(repository_ctx, pkg_ctx, target):
             # -include flag specifying the header path.
             # https://github.com/apple/swift-package-manager/blob/8387798811c6cc43761c5e1b48df2d3412dc5de4/Sources/Build/BuildDescription/ClangTargetBuildDescription.swift#L390
             res_copts.append("-include$(location :{})".format(
+                clang_apple_res_bundle_info.objc_accessor_hdr_label_name,
+            ))
+
+            # Private -I: `includes` would leak the header dir to dependents.
+            res_copts.append("-I$(BINDIR)/external/{}/{}".format(
+                repository_ctx.name,
                 clang_apple_res_bundle_info.objc_accessor_hdr_label_name,
             ))
 
@@ -1585,7 +1601,8 @@ def _minimum_os_wrapper_decl(pkg_ctx, target, kind, name, actual, visibility):
     # their dependencies' floors in `pkg_ctxs`.
     effective = pkg_ctx.minimum_os_versions
     versions = effective.targets.get(target.name, effective.package)
-    attrs.update(minimum_os_versions.transition_attrs(versions))
+    floors = effective.floor.targets.get(target.name, effective.floor.package)
+    attrs.update(minimum_os_versions.transition_attrs(versions, floors))
     return build_decls.new(
         kind = kind,
         name = name,

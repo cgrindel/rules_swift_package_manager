@@ -331,6 +331,33 @@ def _new_target_dependency_from_dump_json_map(dump_map, enabled_traits = None):
         target = target,
     )
 
+def _implicit_xcprivacy_resources(declared_paths, xcprivacy_files):
+    """Returns xcprivacy resources not covered by existing declarations.
+
+    Args:
+        declared_paths: A `list` of declared resource path strings.
+        xcprivacy_files: A `list` of discovered xcprivacy path strings.
+
+    Returns:
+        A tuple (resources_to_add, resources_only) where resources_to_add
+        is a `list` of resource structs and resources_only is True when
+        declared_paths is empty and at least one file was added.
+    """
+    resources_to_add = []
+    for p in xcprivacy_files:
+        covered = [
+            d
+            for d in declared_paths
+            if p == d or p.startswith(d + "/")
+        ]
+        if not covered:
+            resources_to_add.append(_new_resource(
+                path = p,
+                rule = _new_resource_rule(copy = True),
+            ))
+    resources_only = len(declared_paths) == 0 and len(resources_to_add) > 0
+    return resources_to_add, resources_only
+
 def _new_target_from_json_maps(
         repository_ctx,
         dump_map,
@@ -339,7 +366,8 @@ def _new_target_from_json_maps(
         pkg_path,
         collect_src_info,
         enabled_traits = None,
-        hdr_dir_cache = None):
+        hdr_dir_cache = None,
+        tools_version = None):
     if enabled_traits == None:
         enabled_traits = []
     target_name = dump_map["name"]
@@ -414,9 +442,18 @@ def _new_target_from_json_maps(
     source_paths = dump_map.get("sources")
     public_hdrs_path = dump_map.get("publicHeadersPath")
 
+    # Implicit xcprivacy bundling (swiftBuildFileTypes, tools-version 6.0+).
+    implicit_xcprivacy = (
+        collect_src_info and
+        tools_version != None and
+        semver.major_minor(tools_version) >= (6, 0) and
+        module_type in (module_types.swift, module_types.clang)
+    )
+
     swift_src_info = None
     clang_src_info = None
     objc_src_info = None
+    implicit_xcprivacy_resources_only = False
     if not collect_src_info:
         # Do not collect any source info
         pass
@@ -426,10 +463,22 @@ def _new_target_from_json_maps(
             target_path,
             sources,
             exclude_paths = exclude_paths,
+            implicit_xcprivacy = implicit_xcprivacy,
         )
         for p in swift_src_info.discovered_res_files:
             res = _new_resource_from_discovered_resource(p)
             sets.insert(resources_set, res)
+        if swift_src_info.xcprivacy_files:
+            declared = [r.path for r in sets.to_list(resources_set)]
+            xcprivacy_to_add, is_only = _implicit_xcprivacy_resources(
+                declared,
+                swift_src_info.xcprivacy_files,
+            )
+            for r in xcprivacy_to_add:
+                sets.insert(resources_set, r)
+            implicit_xcprivacy_resources_only = (
+                is_only and len(swift_src_info.discovered_res_files) == 0
+            )
 
     elif module_type == module_types.clang:
         other_hdr_srch_paths = []
@@ -437,6 +486,7 @@ def _new_target_from_json_maps(
             other_hdr_srch_paths.extend(clang_settings.hdr_srch_paths)
         if cxx_settings != None:
             other_hdr_srch_paths.extend(cxx_settings.hdr_srch_paths)
+        defines = objc_files.target_defines(clang_settings, cxx_settings)
         clang_src_info = _new_clang_src_info_from_sources(
             repository_ctx = repository_ctx,
             pkg_path = pkg_path,
@@ -447,12 +497,23 @@ def _new_target_from_json_maps(
             exclude_paths = exclude_paths,
             other_hdr_srch_paths = other_hdr_srch_paths,
             hdr_dir_cache = hdr_dir_cache,
+            implicit_xcprivacy = implicit_xcprivacy,
+            defines = defines,
         )
+        if clang_src_info.xcprivacy_files:
+            declared = [r.path for r in sets.to_list(resources_set)]
+            xcprivacy_to_add, _ = _implicit_xcprivacy_resources(
+                declared,
+                clang_src_info.xcprivacy_files,
+            )
+            for r in xcprivacy_to_add:
+                sets.insert(resources_set, r)
         if objc_files.has_objc_srcs(sources):
             objc_src_info = _new_objc_src_info_from_sources(
                 repository_ctx = repository_ctx,
                 pkg_path = pkg_path,
                 sources = clang_src_info.explicit_srcs + clang_src_info.hdrs,
+                defines = defines,
             )
 
     elif module_type == module_types.system_library:
@@ -507,6 +568,7 @@ def _new_target_from_json_maps(
         swift_src_info = swift_src_info,
         clang_src_info = clang_src_info,
         objc_src_info = objc_src_info,
+        implicit_xcprivacy_resources_only = implicit_xcprivacy_resources_only,
     )
 
 def _should_expand_resource(repository_ctx, resource):
@@ -743,6 +805,7 @@ def _new_from_parsed_json(
             collect_src_info = collect_src_info,
             enabled_traits = enabled_traits,
             hdr_dir_cache = hdr_dir_cache,
+            tools_version = tools_version,
         )
         targets.append(target)
 
@@ -1238,7 +1301,8 @@ def _new_swift_src_info_from_sources(
         repository_ctx,
         target_path,
         sources,
-        exclude_paths = []):
+        exclude_paths = [],
+        implicit_xcprivacy = False):
     # Check for any @objc directives in the source files
     has_objc_directive = False
     for src in sources:
@@ -1249,39 +1313,47 @@ def _new_swift_src_info_from_sources(
         if has_objc_directive:
             break
 
-    # Find any auto-discoverable resources under the target
+    # Find auto-discoverable resources and (optionally) xcprivacy files.
     all_target_files = repository_files.list_files_under(
         repository_ctx,
         target_path,
         exclude_paths = exclude_paths,
         exclude_directories = True,
     )
-
-    # The paths should be relative to the target not the root of the workspace.
     discovered_res_files = [
         f
         for f in all_target_files
         if resource_files.is_auto_discovered_resource(f)
     ]
+    xcprivacy_files = []
+    if implicit_xcprivacy:
+        xcprivacy_files = [
+            f
+            for f in all_target_files
+            if resource_files.is_xcprivacy(f)
+        ]
 
     return _new_swift_src_info(
         has_objc_directive = has_objc_directive,
         discovered_res_files = discovered_res_files,
+        xcprivacy_files = xcprivacy_files,
     )
 
 def _new_swift_src_info(
         has_objc_directive = False,
-        discovered_res_files = []):
+        discovered_res_files = [],
+        xcprivacy_files = []):
     return struct(
         has_objc_directive = has_objc_directive,
         discovered_res_files = discovered_res_files,
+        xcprivacy_files = xcprivacy_files,
     )
 
 # MARK: - Clang Source Info
 
-def _detect_frameworks_from_sources(repository_ctx, srcs):
+def _detect_frameworks_from_sources(repository_ctx, srcs, defines = {}):
     """Detect Apple frameworks from #include <Framework/Header.h> patterns in \
-    C source files."""
+    C source files, outside the branches the target's `defines` switch off."""
     frameworks_set = sets.make()
 
     for src in srcs:
@@ -1291,7 +1363,7 @@ def _detect_frameworks_from_sources(repository_ctx, srcs):
 
         # Read the file and look for framework includes
         content = repository_ctx.read(src)
-        lines = content.split("\n")
+        lines = objc_files.active_lines(content, defines)
         for line in lines:
             line = line.strip()
 
@@ -1355,7 +1427,9 @@ def _new_clang_src_info_from_sources(
         public_hdrs_path,
         exclude_paths,
         other_hdr_srch_paths = [],
-        hdr_dir_cache = None):
+        hdr_dir_cache = None,
+        implicit_xcprivacy = False,
+        defines = {}):
     # Absolute path to the target. This is typically used for filesystem
     # actions, not for values added to the cc_library or objc_library.
     abs_target_path = paths.normalize(
@@ -1553,7 +1627,29 @@ def _new_clang_src_info_from_sources(
     # GH1290: Can I remove explicit_srcs? I believe that it is obsolete.
 
     # Detect Apple frameworks used by C source files
-    frameworks = _detect_frameworks_from_sources(repository_ctx, all_srcs)
+    frameworks = _detect_frameworks_from_sources(
+        repository_ctx,
+        all_srcs,
+        defines,
+    )
+
+    xcprivacy_files = []
+    if implicit_xcprivacy:
+        if source_paths == None:
+            # all_srcs covers the full target dir; reuse it.
+            xcprivacy_files = [
+                clang_files.relativize(f, pkg_path)
+                for f in all_srcs
+                if resource_files.is_xcprivacy(f)
+            ]
+        else:
+            # source_paths restricts the walk; xcprivacy may be elsewhere.
+            xcprivacy_files = repository_files.list_files_under(
+                repository_ctx,
+                target_path,
+                by_name = "*.xcprivacy",
+                exclude_paths = exclude_paths,
+            )
 
     return _new_clang_src_info(
         srcs = srcs,
@@ -1565,6 +1661,7 @@ def _new_clang_src_info_from_sources(
         module_name = organized_files.module_name,
         modulemap_path = organized_files.modulemap,
         frameworks = frameworks,
+        xcprivacy_files = xcprivacy_files,
     )
 
 def _new_clang_src_info(
@@ -1576,7 +1673,8 @@ def _new_clang_src_info(
         private_includes = [],
         module_name = None,
         modulemap_path = None,
-        frameworks = []):
+        frameworks = [],
+        xcprivacy_files = []):
     return struct(
         organized_srcs = clang_files.organize_srcs(srcs),
         explicit_srcs = explicit_srcs,
@@ -1587,16 +1685,22 @@ def _new_clang_src_info(
         module_name = module_name,
         modulemap_path = modulemap_path,
         frameworks = frameworks,
+        xcprivacy_files = xcprivacy_files,
     )
 
 # MARK: - Objc Source Info
 
-def _new_objc_src_info_from_sources(repository_ctx, pkg_path, sources):
+def _new_objc_src_info_from_sources(
+        repository_ctx,
+        pkg_path,
+        sources,
+        defines = {}):
     srcs = lists.map(sources, lambda s: paths.join(pkg_path, s))
     src_info = objc_files.collect_src_info(
         repository_ctx = repository_ctx,
         root_path = pkg_path,
         srcs = srcs,
+        defines = defines,
     )
 
     return _new_objc_src_info(
@@ -1632,7 +1736,8 @@ def _new_target(
         resources = [],
         swift_src_info = None,
         clang_src_info = None,
-        objc_src_info = None):
+        objc_src_info = None,
+        implicit_xcprivacy_resources_only = False):
     """Creates a target.
 
     Args:
@@ -1654,10 +1759,14 @@ def _new_target(
             specified by the Swift package manifest author.
         source_paths: Optional. A `list` of paths (`string` values) specified by
             the Swift package manfiest author.
-        clang_settings: Optional. A `struct` as returned by `pkginfos.new_clang_settings`.
-        cxx_settings: Optional. A `struct` as returned by `pkginfos.new_clang_settings`.
-        swift_settings: Optional. A `struct` as returned by `pkginfos.new_swift_settings`.
-        linker_settings: Optional. A `struct` as returned by `pkginfos.new_linker_settings`.
+        clang_settings: Optional. A `struct` as returned by
+            `pkginfos.new_clang_settings`.
+        cxx_settings: Optional. A `struct` as returned by
+            `pkginfos.new_clang_settings`.
+        swift_settings: Optional. A `struct` as returned by
+            `pkginfos.new_swift_settings`.
+        linker_settings: Optional. A `struct` as returned by
+            `pkginfos.new_linker_settings`.
         public_hdrs_path: Optional. A `string`.
         artifact_download_info: Optional. A `struct` as returned by
             `pkginfos.new_artifact_download_info`.
@@ -1666,14 +1775,18 @@ def _new_target(
         resources: Optional. A `list` of resource `struct` values as returned
             by `pkginfos.new_resource`.
         swift_src_info: Optional. A `struct` as returned by
-            `pkginfos.new_swift_src_info`. If the target is a Swift target, this
-            will not be `None`.
+            `pkginfos.new_swift_src_info`. If the target is a Swift target,
+            this will not be `None`.
         clang_src_info: Optional. A `struct` as returned by
-            `pkginfos.new_clang_src_info`. If the target is a clang target, this
-            will not be `None`.
+            `pkginfos.new_clang_src_info`. If the target is a clang target,
+            this will not be `None`.
         objc_src_info: Optional. A `struct` as returned by
-            `pkginfos.new_objc_src_info`. If the target is an Objc target, this
-            will not be `None`.
+            `pkginfos.new_objc_src_info`. If the target is an Objc target,
+            this will not be `None`.
+        implicit_xcprivacy_resources_only: Optional. `True` when every
+            resource was auto-discovered as an implicit `.xcprivacy` file
+            (tools-version 6.0+) and no other resources exist. Used to
+            suppress the `Bundle.module` accessor on non-Apple platforms.
 
     Returns:
         A `struct` representing a target in a Swift package.
@@ -1726,6 +1839,7 @@ def _new_target(
         swift_src_info = swift_src_info,
         clang_src_info = clang_src_info,
         objc_src_info = objc_src_info,
+        implicit_xcprivacy_resources_only = implicit_xcprivacy_resources_only,
     )
 
 # MARK: - Build Settings
@@ -2101,5 +2215,7 @@ pkginfos = struct(
 
 pkginfos_testing = struct(
     hdr_paths_under = _hdr_paths_under,
+    implicit_xcprivacy_resources = _implicit_xcprivacy_resources,
     new_clang_src_info_from_sources = _new_clang_src_info_from_sources,
+    new_swift_src_info_from_sources = _new_swift_src_info_from_sources,
 )

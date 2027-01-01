@@ -86,6 +86,7 @@ def _swift_package_impl(repository_ctx):
         target_deps = attr.target_deps,
         system_sdk_deps = attr.system_sdk_deps,
         binary_target_deps = attr.binary_target_deps,
+        minimum_os_defaults = attr.minimum_os_defaults,
         module_aliases = attr.module_aliases,
         dep_module_aliases = attr.dep_module_aliases,
         bazel_target_mods = attr.bazel_target_mods,

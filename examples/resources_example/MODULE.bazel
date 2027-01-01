@@ -9,10 +9,10 @@ local_path_override(
 
 bazel_dep(name = "cgrindel_bazel_starlib", version = "0.30.0")
 bazel_dep(name = "bazel_skylib", version = "1.9.2")
-bazel_dep(name = "apple_support", version = "2.13.0")
+bazel_dep(name = "apple_support", version = "2.14.0")
 bazel_dep(
     name = "rules_swift",
-    version = "4.3.0",
+    version = "4.5.0",
     repo_name = "build_bazel_rules_swift",
 )
 
@@ -27,7 +27,7 @@ git_override(
 
 bazel_dep(
     name = "rules_apple",
-    version = "5.4.0",
+    version = "5.5.0",
     repo_name = "build_bazel_rules_apple",
 )
 
@@ -64,11 +64,13 @@ use_repo(
     "swiftpkg_c_package_with_resources",
     "swiftpkg_googlesignin_ios",
     "swiftpkg_implicit_resource_localization",
+    "swiftpkg_objc_resource_dep_fixture",
     "swiftpkg_package_with_resources",
     "swiftpkg_package_with_resources_swift_6",
     "swiftpkg_recaptcha_enterprise_mobile_sdk",
     "swiftpkg_sdwebimageswiftui",
     "swiftpkg_swift_sdk",
+    "swiftpkg_swift_target_implicit_xcprivacy",
 )
 
 # The slice's `from_package` tag. Include it after the root `use_extension` so
