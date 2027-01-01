@@ -155,6 +155,30 @@ xcprivacy_resources_inside_declared_dir_test = unittest.make(
     _xcprivacy_resources_inside_declared_dir_test,
 )
 
+def _dependency_name_registry_identity_fallback_test(ctx):
+    env = unittest.begin(ctx)
+    dep_names_by_id = {"ocmock": "ocmock", "swift-log": "Logging"}
+
+    # `describe` reports the registry identity; `dump-package` knows the source control one.
+    dep = pkginfos_testing.new_dependency_from_desc_json_map(
+        dep_names_by_id,
+        {"identity": "erikdoe.ocmock", "type": "registry"},
+    )
+    asserts.equals(env, "erikdoe.ocmock", dep.identity)
+    asserts.equals(env, "ocmock", dep.name)
+
+    # An identity that `dump-package` knows keeps its (normalized) name.
+    dep = pkginfos_testing.new_dependency_from_desc_json_map(
+        dep_names_by_id,
+        {"identity": "swift-log", "type": "registry"},
+    )
+    asserts.equals(env, "logging", dep.name)
+    return unittest.end(env)
+
+dependency_name_registry_identity_fallback_test = unittest.make(
+    _dependency_name_registry_identity_fallback_test,
+)
+
 def pkginfos_test_suite(name = "pkginfos_tests"):
     return unittest.suite(
         name,
@@ -164,4 +188,5 @@ def pkginfos_test_suite(name = "pkginfos_tests"):
         swift_src_info_excluded_xcprivacy_test,
         xcprivacy_resources_explicit_declared_test,
         xcprivacy_resources_inside_declared_dir_test,
+        dependency_name_registry_identity_fallback_test,
     )
