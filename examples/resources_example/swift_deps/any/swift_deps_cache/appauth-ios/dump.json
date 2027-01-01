@@ -84,6 +84,20 @@
           "automatic"
         ]
       }
+    },
+    {
+      "name" : "AppAuthTestHelpers",
+      "settings" : [
+
+      ],
+      "targets" : [
+        "AppAuthTestHelpers"
+      ],
+      "type" : {
+        "library" : [
+          "automatic"
+        ]
+      }
     }
   ],
   "providers" : null,
@@ -209,6 +223,42 @@
         {
           "byName" : [
             "AppAuthCore",
+            null
+          ]
+        },
+        {
+          "byName" : [
+            "AppAuth",
+            null
+          ]
+        }
+      ],
+      "exclude" : [
+
+      ],
+      "name" : "AppAuthTestHelpers",
+      "packageAccess" : false,
+      "path" : "Sources/AppAuthTestHelpers",
+      "publicHeadersPath" : "",
+      "resources" : [
+
+      ],
+      "settings" : [
+
+      ],
+      "type" : "regular"
+    },
+    {
+      "dependencies" : [
+        {
+          "byName" : [
+            "AppAuthCore",
+            null
+          ]
+        },
+        {
+          "byName" : [
+            "AppAuthTestHelpers",
             null
           ]
         }

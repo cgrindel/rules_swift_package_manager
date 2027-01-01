@@ -1,0 +1,47 @@
+{
+  "dependencies" : [
+
+  ],
+  "manifest_display_name" : "swift-target-implicit-xcprivacy",
+  "name" : "swift-target-implicit-xcprivacy",
+  "path" : "./",
+  "platforms" : [
+    {
+      "name" : "ios",
+      "version" : "15.0"
+    },
+    {
+      "name" : "macos",
+      "version" : "13.0"
+    }
+  ],
+  "products" : [
+    {
+      "name" : "ImplicitXcprivacy",
+      "targets" : [
+        "ImplicitXcprivacy"
+      ],
+      "type" : {
+        "library" : [
+          "automatic"
+        ]
+      }
+    }
+  ],
+  "targets" : [
+    {
+      "c99name" : "ImplicitXcprivacy",
+      "module_type" : "SwiftTarget",
+      "name" : "ImplicitXcprivacy",
+      "path" : "Sources/ImplicitXcprivacy",
+      "product_memberships" : [
+        "ImplicitXcprivacy"
+      ],
+      "sources" : [
+        "ImplicitXcprivacy.swift"
+      ],
+      "type" : "library"
+    }
+  ],
+  "tools_version" : "6.0"
+}

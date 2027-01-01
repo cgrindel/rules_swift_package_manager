@@ -1,0 +1,88 @@
+{
+  "dependencies" : [
+
+  ],
+  "manifest_display_name" : "objc-resource-dep-fixture",
+  "name" : "objc-resource-dep-fixture",
+  "path" : "./",
+  "platforms" : [
+
+  ],
+  "products" : [
+    {
+      "name" : "ObjcLibA",
+      "targets" : [
+        "ObjcLibA"
+      ],
+      "type" : {
+        "library" : [
+          "automatic"
+        ]
+      }
+    },
+    {
+      "name" : "ObjcLibB",
+      "targets" : [
+        "ObjcLibB"
+      ],
+      "type" : {
+        "library" : [
+          "automatic"
+        ]
+      }
+    }
+  ],
+  "targets" : [
+    {
+      "c99name" : "ObjcLibB",
+      "module_type" : "ClangTarget",
+      "name" : "ObjcLibB",
+      "path" : "Sources/ObjcLibB",
+      "product_memberships" : [
+        "ObjcLibB"
+      ],
+      "resources" : [
+        {
+          "path" : "./Sources/ObjcLibB/Resources",
+          "rule" : {
+            "copy" : {
+
+            }
+          }
+        }
+      ],
+      "sources" : [
+        "ObjcLibB.m"
+      ],
+      "target_dependencies" : [
+        "ObjcLibA"
+      ],
+      "type" : "library"
+    },
+    {
+      "c99name" : "ObjcLibA",
+      "module_type" : "ClangTarget",
+      "name" : "ObjcLibA",
+      "path" : "Sources/ObjcLibA",
+      "product_memberships" : [
+        "ObjcLibA",
+        "ObjcLibB"
+      ],
+      "resources" : [
+        {
+          "path" : "./Sources/ObjcLibA/Resources",
+          "rule" : {
+            "copy" : {
+
+            }
+          }
+        }
+      ],
+      "sources" : [
+        "ObjcLibA.m"
+      ],
+      "type" : "library"
+    }
+  ],
+  "tools_version" : "5.3"
+}

@@ -1,0 +1,22 @@
+{
+  "dependencies" : [
+    {
+      "identity" : "mybin",
+      "path" : "./third_party/mybin",
+      "type" : "fileSystem"
+    }
+  ],
+  "manifest_display_name" : "local_binary_zip_example",
+  "name" : "local_binary_zip_example",
+  "path" : "./",
+  "platforms" : [
+
+  ],
+  "products" : [
+
+  ],
+  "targets" : [
+
+  ],
+  "tools_version" : "5.7"
+}

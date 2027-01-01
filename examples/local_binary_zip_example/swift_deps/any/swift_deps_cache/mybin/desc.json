@@ -1,0 +1,68 @@
+{
+  "dependencies" : [
+
+  ],
+  "manifest_display_name" : "mybin",
+  "name" : "mybin",
+  "path" : "./",
+  "platforms" : [
+
+  ],
+  "products" : [
+    {
+      "name" : "MyBin",
+      "targets" : [
+        "MyBin"
+      ],
+      "type" : {
+        "library" : [
+          "automatic"
+        ]
+      }
+    },
+    {
+      "name" : "MyWrapper",
+      "targets" : [
+        "MyWrapper"
+      ],
+      "type" : {
+        "library" : [
+          "automatic"
+        ]
+      }
+    }
+  ],
+  "targets" : [
+    {
+      "c99name" : "MyWrapper",
+      "module_type" : "SwiftTarget",
+      "name" : "MyWrapper",
+      "path" : "Sources/MyWrapper",
+      "product_memberships" : [
+        "MyWrapper"
+      ],
+      "sources" : [
+        "W.swift"
+      ],
+      "target_dependencies" : [
+        "MyBin"
+      ],
+      "type" : "library"
+    },
+    {
+      "c99name" : "MyBin",
+      "module_type" : "BinaryTarget",
+      "name" : "MyBin",
+      "path" : "MyBin.zip",
+      "product_memberships" : [
+        "MyBin",
+        "MyWrapper"
+      ],
+      "sources" : [
+
+      ],
+      "type" : "binary"
+    }
+  ],
+  "tools_version" : "5.7"
+}

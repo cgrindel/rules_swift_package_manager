@@ -57,6 +57,23 @@
         },
         {
           "kind" : {
+            "strictMemorySafety" : {
+
+            }
+          },
+          "tool" : "swift"
+        },
+        {
+          "kind" : {
+            "treatWarning" : {
+              "_0" : "StrictMemorySafety",
+              "_1" : "error"
+            }
+          },
+          "tool" : "swift"
+        },
+        {
+          "kind" : {
             "enableUpcomingFeature" : {
               "_0" : "MemberImportVisibility"
             }
@@ -94,6 +111,23 @@
         },
         {
           "kind" : {
+            "strictMemorySafety" : {
+
+            }
+          },
+          "tool" : "swift"
+        },
+        {
+          "kind" : {
+            "treatWarning" : {
+              "_0" : "StrictMemorySafety",
+              "_1" : "error"
+            }
+          },
+          "tool" : "swift"
+        },
+        {
+          "kind" : {
             "enableUpcomingFeature" : {
               "_0" : "MemberImportVisibility"
             }
@@ -105,7 +139,7 @@
     }
   ],
   "toolsVersion" : {
-    "_version" : "6.1.0"
+    "_version" : "6.2.0"
   },
   "traits" : [
 

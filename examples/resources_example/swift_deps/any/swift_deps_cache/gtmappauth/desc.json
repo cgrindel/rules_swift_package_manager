@@ -59,6 +59,17 @@
           "automatic"
         ]
       }
+    },
+    {
+      "name" : "GTMAppAuthTestHelpers",
+      "targets" : [
+        "GTMAppAuthTestHelpers"
+      ],
+      "type" : {
+        "library" : [
+          "automatic"
+        ]
+      }
     }
   ],
   "targets" : [
@@ -77,7 +88,8 @@
       ],
       "target_dependencies" : [
         "GTMAppAuth",
-        "TestHelpers"
+        "TestHelpers",
+        "GTMAppAuthTestHelpers"
       ],
       "type" : "test"
     },
@@ -92,7 +104,6 @@
       "sources" : [
         "AuthorizationTestingHelp.swift",
         "GTMAppAuthTestingHelpers.swift",
-        "KeychainHelperFake.swift",
         "OIDAuthStateTesting.swift",
         "OIDAuthorizationRequestTesting.swift",
         "OIDAuthorizationResponseTesting.swift",
@@ -113,15 +124,34 @@
       "name" : "GTMAppAuthTests",
       "path" : "GTMAppAuth/Tests/Unit",
       "sources" : [
+        "AuthSessionStoreFakeTests.swift",
         "AuthSessionTests.swift",
         "KeychainStore/GTMOAuth2CompatibilityTests.swift",
         "KeychainStore/KeychainStoreTests.swift"
       ],
       "target_dependencies" : [
         "GTMAppAuth",
-        "TestHelpers"
+        "TestHelpers",
+        "GTMAppAuthTestHelpers"
       ],
       "type" : "test"
+    },
+    {
+      "c99name" : "GTMAppAuthTestHelpers",
+      "module_type" : "SwiftTarget",
+      "name" : "GTMAppAuthTestHelpers",
+      "path" : "GTMAppAuth/Tests/Helpers/Fakes",
+      "product_memberships" : [
+        "GTMAppAuthTestHelpers"
+      ],
+      "sources" : [
+        "AuthSessionStoreFake.swift",
+        "KeychainHelperFake.swift"
+      ],
+      "target_dependencies" : [
+        "GTMAppAuth"
+      ],
+      "type" : "library"
     },
     {
       "c99name" : "GTMAppAuth",
@@ -133,7 +163,8 @@
         "AppAuthCore"
       ],
       "product_memberships" : [
-        "GTMAppAuth"
+        "GTMAppAuth",
+        "GTMAppAuthTestHelpers"
       ],
       "resources" : [
         {

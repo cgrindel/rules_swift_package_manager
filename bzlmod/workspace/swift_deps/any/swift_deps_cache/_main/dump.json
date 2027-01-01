@@ -30,31 +30,6 @@
           ]
         }
       ]
-    },
-    {
-      "sourceControl" : [
-        {
-          "identity" : "swift-log",
-          "location" : {
-            "remote" : [
-              {
-                "urlString" : "https://github.com/apple/swift-log"
-              }
-            ]
-          },
-          "productFilter" : null,
-          "requirement" : {
-            "exact" : [
-              "1.8.0"
-            ]
-          },
-          "traits" : [
-            {
-              "name" : "default"
-            }
-          ]
-        }
-      ]
     }
   ],
   "name" : "MySwiftPackage",
@@ -90,14 +65,6 @@
           "product" : [
             "ArgumentParser",
             "swift-argument-parser",
-            null,
-            null
-          ]
-        },
-        {
-          "product" : [
-            "Logging",
-            "swift-log",
             null,
             null
           ]

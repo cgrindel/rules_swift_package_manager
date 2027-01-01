@@ -34,7 +34,7 @@
       "identity" : "swift-protobuf",
       "requirement" : {
         "exact" : [
-          "1.43.0"
+          "1.44.0"
         ]
       },
       "type" : "sourceControl",

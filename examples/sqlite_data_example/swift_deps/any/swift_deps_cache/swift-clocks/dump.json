@@ -299,6 +299,12 @@
     "_version" : "6.4.0"
   },
   "traits" : [
+    {
+      "description" : "A placeholder for Clocks 2.0. This trait has no effect and is not meant to be used until then.",
+      "enabledTraits" : [
 
+      ],
+      "name" : "IssueReporting"
+    }
   ]
 }

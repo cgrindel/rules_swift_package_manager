@@ -38,3 +38,4 @@ examples/module_aliases_example/swift_deps/apple/.build
 examples/module_aliases_example/swift_deps/linux/.build
 examples/vapor_example/swift_deps/apple/.build
 examples/vapor_example/swift_deps/linux/.build
+examples/local_binary_zip_example/swift_deps/any/.build

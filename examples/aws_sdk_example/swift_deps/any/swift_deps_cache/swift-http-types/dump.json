@@ -119,6 +119,14 @@
         },
         {
           "kind" : {
+            "enableExperimentalFeature" : {
+              "_0" : "AvailabilityMacro=HTTPTypes 1.9: macOS 10.0"
+            }
+          },
+          "tool" : "swift"
+        },
+        {
+          "kind" : {
             "enableUpcomingFeature" : {
               "_0" : "MemberImportVisibility"
             }
@@ -198,6 +206,14 @@
           "kind" : {
             "enableExperimentalFeature" : {
               "_0" : "AvailabilityMacro=HTTPTypes 1.7: macOS 10.0"
+            }
+          },
+          "tool" : "swift"
+        },
+        {
+          "kind" : {
+            "enableExperimentalFeature" : {
+              "_0" : "AvailabilityMacro=HTTPTypes 1.9: macOS 10.0"
             }
           },
           "tool" : "swift"
@@ -289,6 +305,14 @@
         },
         {
           "kind" : {
+            "enableExperimentalFeature" : {
+              "_0" : "AvailabilityMacro=HTTPTypes 1.9: macOS 10.0"
+            }
+          },
+          "tool" : "swift"
+        },
+        {
+          "kind" : {
             "enableUpcomingFeature" : {
               "_0" : "MemberImportVisibility"
             }
@@ -368,6 +392,14 @@
           "kind" : {
             "enableExperimentalFeature" : {
               "_0" : "AvailabilityMacro=HTTPTypes 1.7: macOS 10.0"
+            }
+          },
+          "tool" : "swift"
+        },
+        {
+          "kind" : {
+            "enableExperimentalFeature" : {
+              "_0" : "AvailabilityMacro=HTTPTypes 1.9: macOS 10.0"
             }
           },
           "tool" : "swift"

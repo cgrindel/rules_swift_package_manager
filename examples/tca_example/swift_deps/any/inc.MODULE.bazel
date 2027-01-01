@@ -4,7 +4,6 @@ swift_deps.from_package(
     desc_manifests = {
         "_main": "//swift_deps/any:swift_deps_cache/_main/desc.json",
         "combine-schedulers": "//swift_deps/any:swift_deps_cache/combine-schedulers/desc.json",
-        "opencombine": "//swift_deps/any:swift_deps_cache/opencombine/desc.json",
         "swift-case-paths": "//swift_deps/any:swift_deps_cache/swift-case-paths/desc.json",
         "swift-clocks": "//swift_deps/any:swift_deps_cache/swift-clocks/desc.json",
         "swift-collections": "//swift_deps/any:swift_deps_cache/swift-collections/desc.json",
@@ -22,7 +21,6 @@ swift_deps.from_package(
     dump_manifests = {
         "_main": "//swift_deps/any:swift_deps_cache/_main/dump.json",
         "combine-schedulers": "//swift_deps/any:swift_deps_cache/combine-schedulers/dump.json",
-        "opencombine": "//swift_deps/any:swift_deps_cache/opencombine/dump.json",
         "swift-case-paths": "//swift_deps/any:swift_deps_cache/swift-case-paths/dump.json",
         "swift-clocks": "//swift_deps/any:swift_deps_cache/swift-clocks/dump.json",
         "swift-collections": "//swift_deps/any:swift_deps_cache/swift-collections/dump.json",

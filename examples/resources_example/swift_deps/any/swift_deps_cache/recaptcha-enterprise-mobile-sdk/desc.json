@@ -57,7 +57,7 @@
       "c99name" : "RecaptchaEnterpriseSDK",
       "module_type" : "BinaryTarget",
       "name" : "RecaptchaEnterpriseSDK",
-      "path" : "remote/archive/recaptcha-sdk-xcframework.xcframework.zip",
+      "path" : "remote/archive/recaptcha-sdk-xcframework.xcframework-signed.zip",
       "product_memberships" : [
         "RecaptchaEnterprise"
       ],

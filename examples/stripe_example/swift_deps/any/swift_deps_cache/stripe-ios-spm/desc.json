@@ -192,6 +192,14 @@
           }
         },
         {
+          "path" : "./StripeUICore/StripeUICore/Resources/Localizations/ar-SA.lproj/Localizable.strings",
+          "rule" : {
+            "process" : {
+              "localization" : "ar-sa"
+            }
+          }
+        },
+        {
           "path" : "./StripeUICore/StripeUICore/Resources/Localizations/bg-BG.lproj/Localizable.strings",
           "rule" : {
             "process" : {
@@ -212,6 +220,14 @@
           "rule" : {
             "process" : {
               "localization" : "cs-cz"
+            }
+          }
+        },
+        {
+          "path" : "./StripeUICore/StripeUICore/Resources/Localizations/cy-GB.lproj/Localizable.strings",
+          "rule" : {
+            "process" : {
+              "localization" : "cy-gb"
             }
           }
         },
@@ -635,6 +651,14 @@
           }
         },
         {
+          "path" : "./StripePaymentsUI/StripePaymentsUI/Resources/Localizations/ar-SA.lproj/Localizable.strings",
+          "rule" : {
+            "process" : {
+              "localization" : "ar-sa"
+            }
+          }
+        },
+        {
           "path" : "./StripePaymentsUI/StripePaymentsUI/Resources/Localizations/bg-BG.lproj/Localizable.strings",
           "rule" : {
             "process" : {
@@ -655,6 +679,14 @@
           "rule" : {
             "process" : {
               "localization" : "cs-cz"
+            }
+          }
+        },
+        {
+          "path" : "./StripePaymentsUI/StripePaymentsUI/Resources/Localizations/cy-GB.lproj/Localizable.strings",
+          "rule" : {
+            "process" : {
+              "localization" : "cy-gb"
             }
           }
         },
@@ -1058,6 +1090,14 @@
       ],
       "resources" : [
         {
+          "path" : "./StripePayments/StripePayments/Resources/Localizations/ar-SA.lproj/Localizable.strings",
+          "rule" : {
+            "process" : {
+              "localization" : "ar-sa"
+            }
+          }
+        },
+        {
           "path" : "./StripePayments/StripePayments/Resources/Localizations/bg-BG.lproj/Localizable.strings",
           "rule" : {
             "process" : {
@@ -1078,6 +1118,14 @@
           "rule" : {
             "process" : {
               "localization" : "cs-cz"
+            }
+          }
+        },
+        {
+          "path" : "./StripePayments/StripePayments/Resources/Localizations/cy-GB.lproj/Localizable.strings",
+          "rule" : {
+            "process" : {
+              "localization" : "cy-gb"
             }
           }
         },
@@ -1686,6 +1734,14 @@
           }
         },
         {
+          "path" : "./StripePaymentSheet/StripePaymentSheet/Resources/Localizations/ar-SA.lproj/Localizable.strings",
+          "rule" : {
+            "process" : {
+              "localization" : "ar-sa"
+            }
+          }
+        },
+        {
           "path" : "./StripePaymentSheet/StripePaymentSheet/Resources/Localizations/bg-BG.lproj/Localizable.strings",
           "rule" : {
             "process" : {
@@ -1706,6 +1762,14 @@
           "rule" : {
             "process" : {
               "localization" : "cs-cz"
+            }
+          }
+        },
+        {
+          "path" : "./StripePaymentSheet/StripePaymentSheet/Resources/Localizations/cy-GB.lproj/Localizable.strings",
+          "rule" : {
+            "process" : {
+              "localization" : "cy-gb"
             }
           }
         },
@@ -2035,12 +2099,15 @@
         "Source/Analytics/Experiments/BaseLinkHoldbackExperiment.swift",
         "Source/Analytics/Experiments/ConnectionsFCLiteVsNative.swift",
         "Source/Analytics/Experiments/ConnectionsFCLiteVsNativeAA.swift",
+        "Source/Analytics/Experiments/EmbeddedLinkCardFormStepUpExperiment.swift",
         "Source/Analytics/Experiments/EmbeddedLinkInlineVerificationExperiment.swift",
         "Source/Analytics/Experiments/LinkABTest.swift",
         "Source/Analytics/Experiments/LinkGlobalHoldback.swift",
         "Source/Analytics/Experiments/LinkGlobalHoldbackAA.swift",
         "Source/Analytics/Experiments/PaymentMethodMessagingPromotionsExperiment.swift",
         "Source/Analytics/Experiments/PaymentSheetAnalytics+Experiments.swift",
+        "Source/Analytics/Experiments/PreselectLinkExperiment.swift",
+        "Source/Analytics/Experiments/PrimaryButtonPadlockExperiment.swift",
         "Source/Analytics/PaymentSheetAnalyticsHelper.swift",
         "Source/Analytics/STPAnalyticsClient+Address.swift",
         "Source/Analytics/STPAnalyticsClient+CustomerSheet.swift",
@@ -2153,9 +2220,11 @@
         "Source/Internal/Link/Services/LinkAccountService.swift",
         "Source/Internal/Link/SignUp/LinkSignUpViewController.swift",
         "Source/Internal/Link/SignUp/LinkSignUpViewModel.swift",
+        "Source/Internal/Link/Utils/LinkAttachedBillingDetails.swift",
         "Source/Internal/Link/Utils/LinkBillingDetailsValidator.swift",
         "Source/Internal/Link/Utils/LinkConfirmationExtras.swift",
         "Source/Internal/Link/Utils/LinkPopupURLParser.swift",
+        "Source/Internal/Link/Utils/LinkTotalUpdater.swift",
         "Source/Internal/Link/Utils/LinkURLGenerator.swift",
         "Source/Internal/Link/Utils/OperationDebouncer.swift",
         "Source/Internal/Link/Verification/LinkAccountContext.swift",
@@ -2286,7 +2355,9 @@
         "Source/PaymentSheet/Elements/TextField/TextFieldElement+USBankAccount.swift",
         "Source/PaymentSheet/Elements/TwoOptionSelectorView.swift",
         "Source/PaymentSheet/Embedded/EmbeddedFormViewController.swift",
+        "Source/PaymentSheet/Embedded/EmbeddedPaymentElement+CardFormLinkStepUp.swift",
         "Source/PaymentSheet/Embedded/EmbeddedPaymentElement+Internal.swift",
+        "Source/PaymentSheet/Embedded/EmbeddedPaymentElement+LinkInlineAuth.swift",
         "Source/PaymentSheet/Embedded/EmbeddedPaymentElement+SwiftUI.swift",
         "Source/PaymentSheet/Embedded/EmbeddedPaymentElement.swift",
         "Source/PaymentSheet/Embedded/EmbeddedPaymentElementConfiguration.swift",
@@ -2295,8 +2366,14 @@
         "Source/PaymentSheet/Embedded/EmbeddedPaymentMethodsView.swift",
         "Source/PaymentSheet/Embedded/EmbeddedUpdateContext.swift",
         "Source/PaymentSheet/Embedded/EmbeddedViewRepresentable.swift",
+        "Source/PaymentSheet/Embedded/LinkInline/EmbeddedKeyboardAvoider.swift",
+        "Source/PaymentSheet/Embedded/LinkInline/EmbeddedLinkCardFormStepUpEligibility.swift",
+        "Source/PaymentSheet/Embedded/LinkInline/EmbeddedLinkCardFormStepUpView.swift",
+        "Source/PaymentSheet/Embedded/LinkInline/EmbeddedLinkInlineAuthController.swift",
+        "Source/PaymentSheet/Embedded/LinkInline/EmbeddedLinkInlineAuthRegistry.swift",
         "Source/PaymentSheet/Embedded/LinkInline/EmbeddedLinkInlineVerificationEligibility.swift",
         "Source/PaymentSheet/Embedded/LinkInline/EmbeddedLinkInlineVerificationView.swift",
+        "Source/PaymentSheet/Embedded/LinkInline/EmbeddedVisibilityMonitor.swift",
         "Source/PaymentSheet/Embedded/MandateTextProvider.swift",
         "Source/PaymentSheet/Embedded/RadioButton.swift",
         "Source/PaymentSheet/Embedded/UIStackView+Separator.swift",
@@ -2845,7 +2922,7 @@
       ],
       "resources" : [
         {
-          "path" : "./StripeIdentity/StripeIdentity/Resources/Audio/selfie_capture_confirmed.wav",
+          "path" : "./StripeIdentity/StripeIdentity/Resources/Audio/selfie_capture_confirmed.caf",
           "rule" : {
             "process" : {
 
@@ -3045,6 +3122,14 @@
           }
         },
         {
+          "path" : "./StripeIdentity/StripeIdentity/Resources/Localizations/ar-SA.lproj/Localizable.strings",
+          "rule" : {
+            "process" : {
+              "localization" : "ar-sa"
+            }
+          }
+        },
+        {
           "path" : "./StripeIdentity/StripeIdentity/Resources/Localizations/bg-BG.lproj/Localizable.strings",
           "rule" : {
             "process" : {
@@ -3065,6 +3150,14 @@
           "rule" : {
             "process" : {
               "localization" : "cs-cz"
+            }
+          }
+        },
+        {
+          "path" : "./StripeIdentity/StripeIdentity/Resources/Localizations/cy-GB.lproj/Localizable.strings",
+          "rule" : {
+            "process" : {
+              "localization" : "cy-gb"
             }
           }
         },
@@ -3434,6 +3527,7 @@
         "Source/Elements/IdentityElementsFactory.swift",
         "Source/Elements/IdentityTextButtonElement.swift",
         "Source/Elements/IndividualFormElement.swift",
+        "Source/EmbeddedIdentityVerificationFlow.swift",
         "Source/Enums+CustomStringConvertible.swift",
         "Source/Helpers/FileDownloader.swift",
         "Source/Helpers/Image.swift",
@@ -3776,6 +3870,14 @@
           }
         },
         {
+          "path" : "./StripeFinancialConnections/StripeFinancialConnections/Resources/Localizations/ar-SA.lproj/Localizable.strings",
+          "rule" : {
+            "process" : {
+              "localization" : "ar-sa"
+            }
+          }
+        },
+        {
           "path" : "./StripeFinancialConnections/StripeFinancialConnections/Resources/Localizations/bg-BG.lproj/Localizable.strings",
           "rule" : {
             "process" : {
@@ -3796,6 +3898,14 @@
           "rule" : {
             "process" : {
               "localization" : "cs-cz"
+            }
+          }
+        },
+        {
+          "path" : "./StripeFinancialConnections/StripeFinancialConnections/Resources/Localizations/cy-GB.lproj/Localizable.strings",
+          "rule" : {
+            "process" : {
+              "localization" : "cy-gb"
             }
           }
         },
@@ -4135,6 +4245,7 @@
         "Source/API Bindings/Models/FinancialConnectionsInstitutionSearchResultResource.swift",
         "Source/API Bindings/Models/FinancialConnectionsLegalDetailsNotice.swift",
         "Source/API Bindings/Models/FinancialConnectionsLinkLoginPane.swift",
+        "Source/API Bindings/Models/FinancialConnectionsMicrodeposits.swift",
         "Source/API Bindings/Models/FinancialConnectionsMixedOAuthParams.swift",
         "Source/API Bindings/Models/FinancialConnectionsNetworkedAccountsResponse.swift",
         "Source/API Bindings/Models/FinancialConnectionsNetworkingLinkSignup.swift",
@@ -4147,6 +4258,7 @@
         "Source/API Bindings/Models/FinancialConnectionsSelectInstitution.swift",
         "Source/API Bindings/Models/FinancialConnectionsSession.swift",
         "Source/API Bindings/Models/FinancialConnectionsSessionManifest.swift",
+        "Source/API Bindings/Models/FinancialConnectionsStreamlinedConsentPane.swift",
         "Source/API Bindings/Models/FinancialConnectionsSynchronize.swift",
         "Source/Analytics/FinancialConnectionsAnalyticsClient.swift",
         "Source/Analytics/FinancialConnectionsSheetAnalytics.swift",
@@ -4283,6 +4395,8 @@
         "Source/Native/Shared/UIImage+Extensions.swift",
         "Source/Native/Shared/UIImageView+Extensions.swift",
         "Source/Native/Shared/UITableView+Extensions.swift",
+        "Source/Native/StreamlinedConsent/StreamlinedConsentDataSource.swift",
+        "Source/Native/StreamlinedConsent/StreamlinedConsentViewController.swift",
         "Source/Native/Success/SuccessDataSource.swift",
         "Source/Native/Success/SuccessFooterView.swift",
         "Source/Native/Success/SuccessViewController.swift",
@@ -4311,6 +4425,14 @@
       ],
       "resources" : [
         {
+          "path" : "./StripeCryptoOnramp/StripeCryptoOnramp/Resources/Localizations/ar-SA.lproj/Localizable.strings",
+          "rule" : {
+            "process" : {
+              "localization" : "ar-sa"
+            }
+          }
+        },
+        {
           "path" : "./StripeCryptoOnramp/StripeCryptoOnramp/Resources/Localizations/bg-BG.lproj/Localizable.strings",
           "rule" : {
             "process" : {
@@ -4331,6 +4453,14 @@
           "rule" : {
             "process" : {
               "localization" : "cs-cz"
+            }
+          }
+        },
+        {
+          "path" : "./StripeCryptoOnramp/StripeCryptoOnramp/Resources/Localizations/cy-GB.lproj/Localizable.strings",
+          "rule" : {
+            "process" : {
+              "localization" : "cy-gb"
             }
           }
         },
@@ -5256,6 +5386,14 @@
       ],
       "resources" : [
         {
+          "path" : "./StripeConnect/StripeConnect/Resources/Localizations/ar-SA.lproj/Localizable.strings",
+          "rule" : {
+            "process" : {
+              "localization" : "ar-sa"
+            }
+          }
+        },
+        {
           "path" : "./StripeConnect/StripeConnect/Resources/Localizations/bg-BG.lproj/Localizable.strings",
           "rule" : {
             "process" : {
@@ -5276,6 +5414,14 @@
           "rule" : {
             "process" : {
               "localization" : "cs-cz"
+            }
+          }
+        },
+        {
+          "path" : "./StripeConnect/StripeConnect/Resources/Localizations/cy-GB.lproj/Localizable.strings",
+          "rule" : {
+            "process" : {
+              "localization" : "cy-gb"
             }
           }
         },
@@ -5715,6 +5861,14 @@
           }
         },
         {
+          "path" : "./StripeCardScan/StripeCardScan/Resources/Localizations/ar-SA.lproj/Localizable.strings",
+          "rule" : {
+            "process" : {
+              "localization" : "ar-sa"
+            }
+          }
+        },
+        {
           "path" : "./StripeCardScan/StripeCardScan/Resources/Localizations/bg-BG.lproj/Localizable.strings",
           "rule" : {
             "process" : {
@@ -5735,6 +5889,14 @@
           "rule" : {
             "process" : {
               "localization" : "cs-cz"
+            }
+          }
+        },
+        {
+          "path" : "./StripeCardScan/StripeCardScan/Resources/Localizations/cy-GB.lproj/Localizable.strings",
+          "rule" : {
+            "process" : {
+              "localization" : "cy-gb"
             }
           }
         },

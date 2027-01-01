@@ -68,7 +68,7 @@
   "swiftLanguageVersions" : null,
   "targets" : [
     {
-      "checksum" : "a9d052abdce0a50b3dfcc1d6ddab28719bd5091d7961febf699e9a9eb29fc55b",
+      "checksum" : "2560806880752d22b76d30783d4033ef8dca1de24e5a73210666581d354535fb",
       "dependencies" : [
 
       ],
@@ -84,7 +84,7 @@
 
       ],
       "type" : "binary",
-      "url" : "https://dl.google.com/recaptchaenterprise/v18.9.1/RecaptchaEnterpriseSDK_iOS_xcframework/recaptcha-sdk-xcframework.xcframework.zip"
+      "url" : "https://dl.google.com/recaptchaenterprise/v18.10.0/RecaptchaEnterpriseSDK_iOS_xcframework/recaptcha-sdk-xcframework.xcframework-signed.zip"
     },
     {
       "dependencies" : [

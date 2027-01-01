@@ -101,7 +101,8 @@
         "HTTPParsedFields.swift",
         "HTTPRequest+URL.swift",
         "HTTPRequest.swift",
-        "HTTPResponse.swift"
+        "HTTPResponse.swift",
+        "HTTPVersion.swift"
       ],
       "type" : "library"
     }

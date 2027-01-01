@@ -154,6 +154,7 @@
         "OneOfBuilderTests.swift",
         "OneOfTests.swift",
         "OptionallyTests.swift",
+        "OutputInferenceTests.swift",
         "ParseableFormatTests.swift",
         "ParserBuilderTests.swift",
         "ParserTests.swift",
@@ -194,6 +195,7 @@
       ],
       "sources" : [
         "Builders/OneOfBuilder.swift",
+        "Builders/OutputParserBuilder.swift",
         "Builders/ParserBuilder.swift",
         "Conversion.swift",
         "Conversions/AnyConversion.swift",
