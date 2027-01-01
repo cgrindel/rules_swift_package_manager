@@ -127,7 +127,8 @@ def _pkg_repo_kwargs(
         dep_module_aliases,
         target_mods,
         package_repos,
-        inference_settings):
+        inference_settings,
+        minimum_os_defaults = {}):
     """Builds the package repository kwargs that do not depend on the slice.
 
     The caller adds the cached-manifest attributes and, for `git`
@@ -147,6 +148,8 @@ def _pkg_repo_kwargs(
         target_mods: The encoded target modifications as a `string`.
         package_repos: The label `string` from `declare_package_repos`.
         inference_settings: A `dict` from `inference_settings`.
+        minimum_os_defaults: A `dict` of platform name to minimum OS version
+            for platforms the package does not declare.
 
     Returns:
         A `struct(kind, kwargs)`. `kind` is `git`, `local`, or `registry`,
@@ -172,6 +175,7 @@ def _pkg_repo_kwargs(
         dep_module_aliases = dep_module_aliases,
         bazel_target_mods = target_mods,
         package_repos = package_repos,
+        minimum_os_defaults = minimum_os_defaults,
         **inference_settings
     )
     if dep.source_control:

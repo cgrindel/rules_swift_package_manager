@@ -12,16 +12,6 @@
       },
       "type" : "sourceControl",
       "url" : "https://github.com/apple/swift-argument-parser"
-    },
-    {
-      "identity" : "swift-log",
-      "requirement" : {
-        "exact" : [
-          "1.8.0"
-        ]
-      },
-      "type" : "sourceControl",
-      "url" : "https://github.com/apple/swift-log"
     }
   ],
   "manifest_display_name" : "MySwiftPackage",
@@ -74,8 +64,7 @@
       "name" : "MyExecutable",
       "path" : "Sources/MyExecutable",
       "product_dependencies" : [
-        "ArgumentParser",
-        "Logging"
+        "ArgumentParser"
       ],
       "product_memberships" : [
         "my-executable"

@@ -46,7 +46,7 @@
           "requirement" : {
             "range" : [
               {
-                "lowerBound" : "8.17.1",
+                "lowerBound" : "8.18.0",
                 "upperBound" : "9.0.0"
               }
             ]

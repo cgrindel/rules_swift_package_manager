@@ -21,6 +21,11 @@
       "type" : "fileSystem"
     },
     {
+      "identity" : "objc_resource_dep_fixture",
+      "path" : "../third_party/objc_resource_dep_fixture",
+      "type" : "fileSystem"
+    },
+    {
       "identity" : "package_with_resources",
       "path" : "../third_party/package_with_resources",
       "type" : "fileSystem"
@@ -31,11 +36,16 @@
       "type" : "fileSystem"
     },
     {
+      "identity" : "swift_target_implicit_xcprivacy",
+      "path" : "../third_party/swift_target_implicit_xcprivacy",
+      "type" : "fileSystem"
+    },
+    {
       "identity" : "swift-sdk",
       "requirement" : {
         "range" : [
           {
-            "lower_bound" : "6.7.5",
+            "lower_bound" : "6.7.6",
             "upper_bound" : "7.0.0"
           }
         ]
@@ -74,7 +84,7 @@
       "requirement" : {
         "range" : [
           {
-            "lower_bound" : "18.9.1",
+            "lower_bound" : "18.10.0",
             "upper_bound" : "19.0.0"
           }
         ]

@@ -62,6 +62,20 @@
     {
       "fileSystem" : [
         {
+          "identity" : "objc_resource_dep_fixture",
+          "path" : "../third_party/objc_resource_dep_fixture",
+          "productFilter" : null,
+          "traits" : [
+            {
+              "name" : "default"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "fileSystem" : [
+        {
           "identity" : "package_with_resources",
           "path" : "../third_party/package_with_resources",
           "productFilter" : null,
@@ -88,6 +102,20 @@
       ]
     },
     {
+      "fileSystem" : [
+        {
+          "identity" : "swift_target_implicit_xcprivacy",
+          "path" : "../third_party/swift_target_implicit_xcprivacy",
+          "productFilter" : null,
+          "traits" : [
+            {
+              "name" : "default"
+            }
+          ]
+        }
+      ]
+    },
+    {
       "sourceControl" : [
         {
           "identity" : "swift-sdk",
@@ -102,7 +130,7 @@
           "requirement" : {
             "range" : [
               {
-                "lowerBound" : "6.7.5",
+                "lowerBound" : "6.7.6",
                 "upperBound" : "7.0.0"
               }
             ]
@@ -186,7 +214,7 @@
           "requirement" : {
             "range" : [
               {
-                "lowerBound" : "18.9.1",
+                "lowerBound" : "18.10.0",
                 "upperBound" : "19.0.0"
               }
             ]

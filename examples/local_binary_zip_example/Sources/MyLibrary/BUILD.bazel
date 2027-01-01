@@ -1,0 +1,9 @@
+load("@build_bazel_rules_swift//swift:swift_library.bzl", "swift_library")
+
+swift_library(
+    name = "MyLibrary",
+    srcs = ["MyLibrary.swift"],
+    module_name = "MyLibrary",
+    visibility = ["//visibility:public"],
+    deps = ["@swiftpkg_mybin//:MyWrapper"],
+)

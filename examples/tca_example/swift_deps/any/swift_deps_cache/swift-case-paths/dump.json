@@ -425,6 +425,19 @@
     "_version" : "6.4.0"
   },
   "traits" : [
+    {
+      "description" : "Hard-deprecates APIs that will be changed or removed in CasePaths 2.0.",
+      "enabledTraits" : [
 
+      ],
+      "name" : "CasePaths2Deprecations"
+    },
+    {
+      "description" : "Makes 'CasePathable.modify' throw an error when the case does not match, which will be the default behavior in CasePaths 2.0.",
+      "enabledTraits" : [
+
+      ],
+      "name" : "ThrowingModify"
+    }
   ]
 }

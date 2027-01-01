@@ -625,6 +625,7 @@
         "IntegerTricks/Integer rank.swift",
         "IntegerTricks/UInt+first and last set bit.swift",
         "IntegerTricks/UInt+reversed.swift",
+        "IsKnownUniquelyReferenced.swift",
         "Iterable+CopyContents.swift",
         "Iterable+Equality.swift",
         "LifetimeOverride.swift",
@@ -697,6 +698,7 @@
       "sources" : [
         "Colliders.swift",
         "Hash.swift",
+        "Index Invalidation Crash Tests.swift",
         "TreeDictionary Smoke Tests.swift",
         "TreeDictionary Tests.swift",
         "TreeDictionary.Keys Tests.swift",
@@ -819,6 +821,7 @@
       "path" : "Tests/DequeTests",
       "sources" : [
         "DequeAllocationTests.swift",
+        "DequeFuzzTests.swift",
         "DequeInternals.swift",
         "DequeTests.swift",
         "MutableCollectionTests.swift",
@@ -1169,6 +1172,7 @@
         "HashTable/_HTable+Bitmap.swift",
         "HashTable/_HTable+Bucket.swift",
         "HashTable/_HTable+Consumption.swift",
+        "HashTable/_HTable+ControlBytes.swift",
         "HashTable/_HTable+Debug.swift",
         "HashTable/_HTable+Deprecated.swift",
         "HashTable/_HTable+Find.swift",

@@ -27,7 +27,8 @@ def _read(
         system_sdk_deps = False,
         binary_target_deps = False,
         source_directory = None,
-        header_symlinks = []):
+        header_symlinks = [],
+        minimum_os_defaults = {}):
     """Reads the package from the slice's cached manifests.
 
     Args:
@@ -46,6 +47,8 @@ def _read(
             relative local dependency paths are resolved against it.
         header_symlinks: The header symlinks removed from the repository,
             as `struct` values from `header_symlinks.new_link`.
+        minimum_os_defaults: A `dict` of platform name to minimum OS version
+            for platforms the package does not declare.
 
     Returns:
         A `struct` as returned by `pkg_ctxs.new`.
@@ -68,6 +71,10 @@ def _read(
         system_sdk_deps = system_sdk_deps,
         binary_target_deps = binary_target_deps,
         header_symlinks = header_symlinks,
+        minimum_os_defaults = minimum_os_versions.effective_defaults(
+            minimum_os_defaults,
+            _read_sdk_minimum_os(repository_ctx),
+        ),
         dep_minimum_os_versions = _read_dep_minimum_os_versions(
             repository_ctx,
             pkg_info,
@@ -93,7 +100,8 @@ def _new(
         dep_minimum_os_versions = {},
         system_sdk_deps = False,
         binary_target_deps = False,
-        header_symlinks = []):
+        header_symlinks = [],
+        minimum_os_defaults = {}):
     manual_target_deps.validate(pkg_info, target_deps)
 
     # A package's sources may import an aliased module under its original
@@ -128,6 +136,7 @@ def _new(
         minimum_os_versions = minimum_os_versions.for_targets(
             pkg_info,
             dep_minimum_os_versions,
+            defaults = minimum_os_defaults,
         ),
     )
 
@@ -165,6 +174,27 @@ def _referenced_dependency_identities(pkg_info):
             if dep != None:
                 identities[dep.identity] = None
     return sorted(identities.keys())
+
+def _read_sdk_minimum_os(repository_ctx):
+    """Reads the SDK minimum deployment targets that `swift_deps` found.
+
+    Args:
+        repository_ctx: A `repository_ctx`.
+
+    In v2 the extension does not record them yet, so this returns an empty
+    `dict` and undeclared platforms use the root override or SwiftPM's
+    fallback. See #2880.
+
+    Returns:
+        A `dict` mapping platform names to version `string` values; empty
+        when the `package_repos` file has none.
+    """
+    package_repos_label = getattr(repository_ctx.attr, "package_repos", None)
+    if package_repos_label == None:
+        return {}
+    return json.decode(
+        repository_ctx.read(package_repos_label),
+    ).get("sdk_minimum_os", {})
 
 def _read_dep_minimum_os_versions(repository_ctx, pkg_info):
     """Reads the effective minimum OS versions of this package's dependencies.

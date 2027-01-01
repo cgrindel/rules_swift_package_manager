@@ -111,6 +111,20 @@
           "automatic"
         ]
       }
+    },
+    {
+      "name" : "GTMAppAuthTestHelpers",
+      "settings" : [
+
+      ],
+      "targets" : [
+        "GTMAppAuthTestHelpers"
+      ],
+      "type" : {
+        "library" : [
+          "automatic"
+        ]
+      }
     }
   ],
   "providers" : null,
@@ -166,6 +180,29 @@
     {
       "dependencies" : [
         {
+          "byName" : [
+            "GTMAppAuth",
+            null
+          ]
+        }
+      ],
+      "exclude" : [
+
+      ],
+      "name" : "GTMAppAuthTestHelpers",
+      "packageAccess" : false,
+      "path" : "GTMAppAuth/Tests/Helpers/Fakes",
+      "resources" : [
+
+      ],
+      "settings" : [
+
+      ],
+      "type" : "regular"
+    },
+    {
+      "dependencies" : [
+        {
           "product" : [
             "AppAuthCore",
             "AppAuth-iOS",
@@ -181,7 +218,7 @@
         }
       ],
       "exclude" : [
-
+        "Fakes"
       ],
       "name" : "TestHelpers",
       "packageAccess" : false,
@@ -205,6 +242,12 @@
         {
           "byName" : [
             "TestHelpers",
+            null
+          ]
+        },
+        {
+          "byName" : [
+            "GTMAppAuthTestHelpers",
             null
           ]
         }
@@ -242,6 +285,12 @@
         {
           "byName" : [
             "TestHelpers",
+            null
+          ]
+        },
+        {
+          "byName" : [
+            "GTMAppAuthTestHelpers",
             null
           ]
         }

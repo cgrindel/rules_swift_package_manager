@@ -3573,14 +3573,6 @@
             }
           },
           "tool" : "swift"
-        },
-        {
-          "kind" : {
-            "swiftLanguageMode" : {
-              "_0" : "5"
-            }
-          },
-          "tool" : "swift"
         }
       ],
       "type" : "regular"

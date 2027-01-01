@@ -56,9 +56,38 @@
           "automatic"
         ]
       }
+    },
+    {
+      "name" : "AppAuthTestHelpers",
+      "targets" : [
+        "AppAuthTestHelpers"
+      ],
+      "type" : {
+        "library" : [
+          "automatic"
+        ]
+      }
     }
   ],
   "targets" : [
+    {
+      "c99name" : "AppAuthTestHelpers",
+      "module_type" : "ClangTarget",
+      "name" : "AppAuthTestHelpers",
+      "path" : "Sources/AppAuthTestHelpers",
+      "product_memberships" : [
+        "AppAuthTestHelpers"
+      ],
+      "sources" : [
+        "OIDFakeAuthorizationService.m",
+        "OIDFakeExternalUserAgentSession.m"
+      ],
+      "target_dependencies" : [
+        "AppAuthCore",
+        "AppAuth"
+      ],
+      "type" : "library"
+    },
     {
       "c99name" : "AppAuthTVTests",
       "module_type" : "ClangTarget",
@@ -67,6 +96,7 @@
       "sources" : [
         "OIDTVAuthorizationRequestTests.m",
         "OIDTVAuthorizationResponseTests.m",
+        "OIDTVAuthorizationServiceTests.m",
         "OIDTVTokenRequestTests.m"
       ],
       "target_dependencies" : [
@@ -113,7 +143,13 @@
         "OIDAuthStateTests.m",
         "OIDAuthorizationRequestTests.m",
         "OIDAuthorizationResponseTests.m",
+        "OIDAuthorizationServiceInstanceTests.m",
+        "OIDAuthorizationServiceTests.m",
         "OIDEndSessionRequestTests.m",
+        "OIDExternalUserAgentIOSCustomBrowserTests.m",
+        "OIDExternalUserAgentIOSTests.m",
+        "OIDFakeAuthorizationServiceTests.m",
+        "OIDFakeExternalUserAgentSessionTests.m",
         "OIDGrantTypesTests.m",
         "OIDRPProfileCode.m",
         "OIDRegistrationRequestTests.m",
@@ -130,7 +166,8 @@
         "OIDURLSessionProviderTests.m"
       ],
       "target_dependencies" : [
-        "AppAuthCore"
+        "AppAuthCore",
+        "AppAuthTestHelpers"
       ],
       "type" : "test"
     },
@@ -155,7 +192,8 @@
       "product_memberships" : [
         "AppAuthCore",
         "AppAuth",
-        "AppAuthTV"
+        "AppAuthTV",
+        "AppAuthTestHelpers"
       ],
       "resources" : [
         {
@@ -201,7 +239,8 @@
       "name" : "AppAuth",
       "path" : "Sources/AppAuth",
       "product_memberships" : [
-        "AppAuth"
+        "AppAuth",
+        "AppAuthTestHelpers"
       ],
       "resources" : [
         {

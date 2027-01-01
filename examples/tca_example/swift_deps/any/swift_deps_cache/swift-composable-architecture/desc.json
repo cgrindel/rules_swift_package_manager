@@ -31,7 +31,7 @@
       "requirement" : {
         "range" : [
           {
-            "lower_bound" : "1.5.4",
+            "lower_bound" : "1.11.0",
             "upper_bound" : "2.0.0"
           }
         ]
@@ -254,6 +254,7 @@
       "sources" : [
         "BindableStoreTests.swift",
         "BindingLocalTests.swift",
+        "CasePathIterableTests.swift",
         "CompatibilityTests.swift",
         "CompileTimeTests.swift",
         "ComposableArchitectureTests.swift",

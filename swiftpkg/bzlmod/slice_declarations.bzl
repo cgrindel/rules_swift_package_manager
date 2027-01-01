@@ -936,7 +936,8 @@ def _declare(
         available_target_mod_repos,
         inference_config,
         package_rules = _DEFAULT_RULES,
-        config_pkgs_by_module = {}):
+        config_pkgs_by_module = {},
+        minimum_os_defaults = {}):
     """Declares the repositories of the evaluated slices.
 
     Each identity comes from the slices of one module; see `_owners`. Per
@@ -965,6 +966,9 @@ def _declare(
         config_pkgs_by_module: A `dict` of `slice.module_key` to a `dict` of
             name to `configure_package` tag, for the dependency modules. A
             module's tags apply to the packages its slices provide.
+        minimum_os_defaults: A `dict` of platform name to minimum OS version
+            for platforms a package does not declare, from the root module's
+            `configure_default_minimum_os` tag. It applies to every package.
 
     Returns:
         A `struct(direct, direct_dev)` of repository names for the root
@@ -1041,6 +1045,7 @@ def _declare(
                 target_mods_by_repo.get(repo_name, []),
             ),
             package_repos = package_repos,
+            minimum_os_defaults = minimum_os_defaults,
             inference_settings = swift_deps_common.inference_settings(
                 inference_config,
                 dep.name,

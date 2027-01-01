@@ -478,6 +478,7 @@ def _inference_repository_routing_test(ctx):
             asserts.equals(env, kind, repo.kind)
             asserts.equals(env, sdk, repo.kwargs["system_sdk_deps"], kind)
             asserts.equals(env, binary, repo.kwargs["binary_target_deps"], kind)
+            asserts.equals(env, {}, repo.kwargs["minimum_os_defaults"], kind)
             asserts.equals(env, "swiftpkg_foo", repo.kwargs["name"])
     asserts.equals(env, 12, count)
     return unittest.end(env)
@@ -537,6 +538,127 @@ def _extension_metadata_test(ctx):
 
 extension_metadata_test = unittest.make(_extension_metadata_test)
 
+def _minimum_os_module(is_root, tags, name = "root"):
+    return struct(
+        is_root = is_root,
+        name = name,
+        tags = struct(configure_default_minimum_os = tags),
+    )
+
+def _minimum_os_tag(**versions):
+    return struct(**{
+        platform: versions.get(platform, "")
+        for platform in ["ios", "macos", "tvos", "visionos", "watchos"]
+    })
+
+def _minimum_os_defaults_test(ctx):
+    env = unittest.begin(ctx)
+
+    actual = swift_deps_test_utils.minimum_os_defaults([
+        _minimum_os_module(
+            True,
+            [_minimum_os_tag(macos = "15.0", ios = "17.0")],
+        ),
+        _minimum_os_module(False, [], name = "dep"),
+    ])
+    asserts.equals(env, None, actual.error)
+    asserts.equals(env, {"ios": "17.0", "macos": "15.0"}, actual.versions)
+
+    actual = swift_deps_test_utils.minimum_os_defaults([
+        _minimum_os_module(True, []),
+    ])
+    asserts.equals(env, {}, actual.versions)
+
+    actual = swift_deps_test_utils.minimum_os_defaults([
+        _minimum_os_module(
+            False,
+            [_minimum_os_tag(macos = "15.0")],
+            name = "dep",
+        ),
+    ])
+    asserts.equals(
+        env,
+        "Only the root module may declare configure_default_minimum_os " +
+        "(found in 'dep').",
+        actual.error,
+    )
+
+    actual = swift_deps_test_utils.minimum_os_defaults([
+        _minimum_os_module(True, [
+            _minimum_os_tag(macos = "15.0"),
+            _minimum_os_tag(ios = "17.0"),
+        ]),
+    ])
+    asserts.equals(
+        env,
+        "Expected at most one configure_default_minimum_os tag in the " +
+        "root module.",
+        actual.error,
+    )
+
+    actual = swift_deps_test_utils.minimum_os_defaults([
+        _minimum_os_module(True, [_minimum_os_tag(macos = "10.12")]),
+    ])
+    asserts.equals(
+        env,
+        "The macos minimum OS default 10.12 is below SwiftPM's oldest " +
+        "supported version, 10.13.",
+        actual.error,
+    )
+
+    return unittest.end(env)
+
+minimum_os_defaults_test = unittest.make(_minimum_os_defaults_test)
+
+def _minimum_os_defaults_repository_routing_test(ctx):
+    env = unittest.begin(ctx)
+    count = 0
+    for kind in ["git", "local", "registry"]:
+        dep = struct(
+            name = "foo",
+            identity = "foo",
+            source_control = struct(pin = struct(
+                state = struct(revision = "abc", version = "1.0.0"),
+                location = "https://example.com/foo.git",
+            )) if kind == "git" else None,
+            file_system = struct(path = "/workspace/foo") if kind == "local" else None,
+            registry = struct(pin = struct(
+                identity = "example.foo",
+                state = struct(version = "1.0.0"),
+            )) if kind == "registry" else None,
+        )
+        repo = swift_deps_common.pkg_repo_kwargs(
+            name = "swiftpkg_foo",
+            dep = dep,
+            config_pkg = None,
+            make_files_read_only = False,
+            local_path = "foo",
+            target_deps = {},
+            module_aliases = {},
+            dep_module_aliases = "",
+            target_mods = "",
+            package_repos = None,
+            inference_settings = {
+                "binary_target_deps": False,
+                "system_sdk_deps": False,
+            },
+            minimum_os_defaults = {"macos": "15.0"},
+        )
+        count += 1
+        asserts.equals(env, kind, repo.kind)
+        asserts.equals(
+            env,
+            {"macos": "15.0"},
+            repo.kwargs["minimum_os_defaults"],
+            kind,
+        )
+    asserts.equals(env, 3, count)
+    return unittest.end(env)
+
+minimum_os_defaults_repository_routing_test = unittest.make(
+    _minimum_os_defaults_repository_routing_test,
+)
+
 def swift_deps_test_suite():
     return unittest.suite(
         "swift_deps_tests",
@@ -545,6 +667,8 @@ def swift_deps_test_suite():
         unknown_inference_packages_test,
         inference_validation_test,
         inference_repository_routing_test,
+        minimum_os_defaults_test,
+        minimum_os_defaults_repository_routing_test,
         bazel_target_mods_by_repo_test,
         branch_values_test,
         build_file_conflict_error_test,

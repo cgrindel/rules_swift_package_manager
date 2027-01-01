@@ -1,0 +1,52 @@
+bazel_dep(
+    name = "rules_swift_package_manager",
+    version = "0.0.0",
+)
+local_path_override(
+    module_name = "rules_swift_package_manager",
+    path = "../..",
+)
+
+bazel_dep(name = "cgrindel_bazel_starlib", version = "0.30.0")
+bazel_dep(name = "bazel_skylib", version = "1.9.2")
+bazel_dep(name = "apple_support", version = "2.14.0")
+bazel_dep(
+    name = "rules_swift",
+    version = "4.5.0",
+    repo_name = "build_bazel_rules_swift",
+)
+
+# TODO(#2641): remove once a rules_swift release includes swift_toolchain_tool.
+# The root module's override in rules_swift_package_manager does not reach
+# this workspace.
+git_override(
+    module_name = "rules_swift",
+    commit = "07bb065e078a9db47d6cadc9d975ce46868830d1",
+    remote = "https://github.com/cgrindel/rules_swift.git",
+)
+
+bazel_dep(
+    name = "rules_apple",
+    version = "5.5.0",
+    repo_name = "build_bazel_rules_apple",
+)
+
+apple_cc_configure = use_extension(
+    "@apple_support//crosstool:setup.bzl",
+    "apple_cc_configure_extension",
+)
+use_repo(apple_cc_configure, "local_config_apple_cc")
+
+swift_deps = use_extension(
+    "@rules_swift_package_manager//:extensions.bzl",
+    "swift_deps",
+)
+use_repo(
+    swift_deps,
+    "swift_package",
+    "swiftpkg_mybin",
+)
+
+# The slice's `from_package` tag. Include it after the root `use_extension` so
+# that `bazel mod tidy` writes `use_repo` here rather than into the slice file.
+include("//swift_deps/any:inc.MODULE.bazel")
