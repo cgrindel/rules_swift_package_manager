@@ -168,9 +168,11 @@ bazel run @rules_swift_package_manager//tools:init -- \
 ```
 
 `init` writes `swift_deps/any/BUILD.bazel` and an `inc.MODULE.bazel` with empty manifest lists, and
-appends `swift_deps/any/.build` to `.bazelignore` and `.gitignore`. It then prints the `include()`
-line to add to `MODULE.bazel`. Add it after the root `use_extension` and `use_repo`, because
-`bazel mod tidy` writes `use_repo` into the first file that uses the extension:
+appends `swift_deps/any/.build` to `.bazelignore` and `.gitignore`. The directory that holds
+`Package.swift` must be a Bazel package, so `init` also writes a `BUILD.bazel` there when it has
+none. It then prints the `include()` line to add to `MODULE.bazel`. Add it after the root
+`use_extension` and `use_repo`, because `bazel mod tidy` writes `use_repo` into the first file that
+uses the extension:
 
 ```bazel
 include("//swift_deps/any:inc.MODULE.bazel")
@@ -181,7 +183,8 @@ your pins, then delete the original. See [Slices](#slices) for multiple slices.
 
 ### 5. Run `bazel mod tidy`.
 
-This makes the root `use_repo` match the new, still empty slice.
+This makes the root `use_repo` match the new, still empty slice. Bazel warns that the slice is
+stale; that is expected until the next step.
 
 ### 6. Run `bazel run @swift_package//:resolve`.
 
@@ -206,7 +209,7 @@ bazel test //...
 
 ### 9. Check in your files.
 
-- `Package.swift`: the dependencies your project uses directly.
+- `Package.swift`: the dependencies your project uses directly, and the `BUILD.bazel` beside it.
 - The slice directory (`swift_deps/any/`): `BUILD.bazel`, `inc.MODULE.bazel`, `Package.resolved` and
   `swift_deps_cache/`. The cache is what Bazel reads instead of running `swift`, so it must be
   committed.
