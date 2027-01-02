@@ -71,4 +71,4 @@ Binary frameworks with missing dependencies still need `swift_deps.configure_pac
 [upstream explicit modules guide]: https://github.com/bazelbuild/rules_swift/blob/4.2.1/doc/explicit_modules.md
 [rules_swift `MODULE.bazel`]: https://github.com/bazelbuild/rules_swift/blob/4.2.1/MODULE.bazel#L202-L253
 [explicit modules example]: /examples/explicit_modules_example
-[modifying generated targets]: /README.md#optional-add-dependencies-to-generated-swift-package-targets
+[modifying generated targets]: /docs/configure_swift_packages.md#add-dependencies-to-generated-swift-package-targets

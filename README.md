@@ -20,9 +20,6 @@ development inside a Bazel workspace.
 * [Quickstart](#quickstart)
   * [1. Enable bzlmod](#1-enable-bzlmod)
   * [2. Configure your `MODULE.bazel` to use rules_swift_package_manager.](#2-configure-your-modulebazel-to-use-rules_swift_package_manager)
-    * [(Optional) Configure the `swift package` flags](#optional-configure-the-swift-package-flags)
-    * [(Optional) Add dependencies to generated Swift package targets](#optional-add-dependencies-to-generated-swift-package-targets)
-    * [(Optional) Override attributes on generated Bazel targets](#optional-override-attributes-on-generated-bazel-targets)
   * [3. Create a minimal `Package.swift` file.](#3-create-a-minimal-packageswift-file)
   * [4. Create a slice with `init`.](#4-create-a-slice-with-init)
   * [5. Run `bazel mod tidy`.](#5-run-bazel-mod-tidy)
@@ -31,6 +28,7 @@ development inside a Bazel workspace.
   * [8. Build and test your project.](#8-build-and-test-your-project)
   * [9. Check in your files.](#9-check-in-your-files)
   * [10. Start coding](#10-start-coding)
+* [Customizing Swift packages](#customizing-swift-packages)
 * [Updating Swift packages](#updating-swift-packages)
 * [Slices](#slices)
   * [Swift version check](#swift-version-check)
@@ -127,126 +125,6 @@ NOTE: Some Swift package manager features (e.g., resources) use rules from [rule
 dependency for `rules_swift_package_manager`. However, you do not need to declare it unless you use
 any of the rules in your project.
 
-#### (Optional) Configure the `swift package` flags
-
-The `@swift_package` targets apply default flags chosen for Bazel compatibility. To change them, add
-a `configure_swift_package` tag:
-
-```starlark
-# MODULE.bazel
-
-swift_deps.configure_swift_package(
-    cache_path = "spm-cache",
-    dependency_caching = False,
-    manifest_cache = "none",
-    manifest_caching = False,
-)
-```
-
-Path values must be relative to the workspace root. The flags are part of the cache, so changing
-them makes every slice stale until you run `bazel run @swift_package//:cache`.
-
-#### (Optional) Add dependencies to generated Swift package targets
-
-If a generated Swift package target is missing a Bazel dependency, use `configure_package` to append
-deps to that generated target.
-
-```bazel
-swift_deps.configure_package(
-    name = "ExamplePackage",
-    target_deps = {
-        "ExampleTarget": [
-            ":same_build_file_dep",
-            "@other_repo//:dep",
-            "@//app:main_repo_dep",
-        ],
-    },
-)
-```
-
-Keys should usually be Swift package target names without `.rspm`; these map to generated
-implementation targets like `ExampleTarget.rspm.__impl`. If a key already contains `.rspm`, it is
-matched as a generated target name unchanged.
-
-#### (Optional) Override attributes on generated Bazel targets
-
-When a generated declaration needs an attribute that this ruleset does not model, use the
-repeatable, `buildozer`-inspired tags to edit it directly. Each takes a `target` label naming a
-declaration in a generated repository and the `attr` to modify.
-
-Nothing is parsed or guessed: you state the type of the value by picking the tag. The `set` verb has
-one tag per value type (`bazel_target_set_bool`, `_int`, `_string`, `_string_list`, `_string_dict`),
-and so does the `set_select` verb (`bazel_target_set_select_bool_dict`, `_int_dict`, `_string_dict`,
-`_string_list_dict`).
-
-```bazel
-# Replace (or create) an attribute.
-swift_deps.bazel_target_set_bool(
-    attr = "alwayslink",
-    target = "@swiftpkg_example//:ExampleTarget.rspm.__impl",
-    value = False,
-)
-
-swift_deps.bazel_target_set_string_list(
-    attr = "copts",
-    target = "@swiftpkg_example//:ExampleTarget.rspm.__impl",
-    value = ["-DEXAMPLE_FEATURE"],
-)
-
-# Append to a list attribute, after the generated values.
-swift_deps.bazel_target_add(
-    attr = "copts",
-    target = "@swiftpkg_example//:ExampleTarget.rspm.__impl",
-    values = ["-DEXAMPLE_FEATURE"],
-)
-
-# Replace an attribute with a `select()`.
-swift_deps.bazel_target_set_select_string_list_dict(
-    attr = "copts",
-    target = "@swiftpkg_example//:ExampleTarget.rspm.__impl",
-    values = {
-        "//:release_build": ["-DEXAMPLE_RELEASE_FEATURE"],
-        "//conditions:default": [],
-    },
-)
-
-# Append a `select()` after the generated value.
-swift_deps.bazel_target_add_select(
-    attr = "copts",
-    target = "@swiftpkg_example//:ExampleTarget.rspm.__impl",
-    values = {"//:release_build": ["-DEXAMPLE_RELEASE_FEATURE"]},
-)
-```
-
-Bazel has no `bool` or `int` dictionary attribute, so `bazel_target_set_select_bool_dict` and
-`bazel_target_set_select_int_dict` take `string` branch values and convert them. A `bool` branch
-must be exactly `True` or `False` and an `int` branch must be digits with an optional leading `-`;
-anything else fails when the module extension is evaluated.
-
-Setters accept an empty value, so `value = []` clears a list attribute. `bazel_target_add` requires
-at least one value and the `select()` verbs require at least one condition. The `add` verbs are
-list-only; use a setter to write a scalar or a `dict`.
-
-Every generated declaration lives in the root package of its repository, so `target` must be of the
-form `@repo_name//:target_name`. `select()` keys that are relative to the main repository (e.g.
-`//:release_build`) are canonicalized (e.g. `@@//:release_build`) so that they still resolve from
-inside the generated repository. `bazel_target_add_select` adds a `//conditions:default` branch when
-you do not supply one; the `bazel_target_set_select_*` tags do not.
-
-For a given target and attribute, at most one `bazel_target_set_*` or `bazel_target_set_select_*`
-tag may be declared. The setter is applied first, then every `bazel_target_add` in declaration
-order, then every `bazel_target_add_select` in declaration order. Because additions land last, flags
-that follow last-option-wins semantics (e.g. `copts`) override the generated values.
-
-These tags may only be declared by the root module, and they cannot be combined with a complete
-`configure_package(build_file = ...)` override for the same package because that override bypasses
-generated declarations. There is no allowlist of attribute names: an attribute that the generated
-rule does not understand fails when Bazel loads the generated `BUILD.bazel` file, with Bazel's own
-error message. Use at your own risk.
-
-For details on finding the target to modify, the ordering rules, and real-world examples, see [our
-document on modifying generated Bazel targets].
-
 ### 3. Create a minimal `Package.swift` file.
 
 Create a minimal `Package.swift` file that only contains the external dependencies that are directly
@@ -340,6 +218,15 @@ Do not commit `swift_deps/any/.build`; it holds SwiftPM checkouts.
 
 You are ready to start coding.
 
+## Customizing Swift packages
+
+The defaults work for most projects. When a package needs more, these cover the common cases:
+
+- [Configure the `swift package` flags] that the `@swift_package` targets use.
+- [Add dependencies to a generated Swift package target] that is missing one.
+- Change any other attribute on a generated target; see [our document on modifying generated Bazel
+  targets].
+
 ## Updating Swift packages
 
 Bazel never runs `swift` while loading. Everything it needs comes from the checked-in slice, and the
@@ -416,6 +303,8 @@ The following are a few tips to consider as you work with your repository:
 
 <!-- Links -->
 
+[Add dependencies to a generated Swift package target]: docs/configure_swift_packages.md#add-dependencies-to-generated-swift-package-targets
+[Configure the `swift package` flags]: docs/configure_swift_packages.md#configure-the-swift-package-flags
 [Bazel modules]: https://bazel.build/external/module
 [bzlmod]: https://bazel.build/external/overview#bzlmod
 [our document on patching Swift packages]: docs/patch_swift_package.md
