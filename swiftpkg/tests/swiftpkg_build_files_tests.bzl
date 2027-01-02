@@ -3230,6 +3230,55 @@ def _header_symlinks_test(ctx):
 
 header_symlinks_test = unittest.make(_header_symlinks_test)
 
+def _swift_target_linker_settings_test(ctx):
+    env = unittest.begin(ctx)
+    pkg_info = pkginfos.new(
+        name = "LinkerPackage",
+        path = "/path/to/linker-package",
+        tools_version = "5.9",
+        url = "https://github.com/my/linker-package",
+        version = "1.0.0",
+        targets = [
+            pkginfos.new_target(
+                name = "SwiftLinkerTarget",
+                type = "regular",
+                c99name = "SwiftLinkerTarget",
+                module_type = "SwiftTarget",
+                path = "Sources/SwiftLinkerTarget",
+                sources = ["SwiftLinkerTarget.swift"],
+                dependencies = [],
+                linker_settings = pkginfos.new_linker_settings([
+                    pkginfos.new_build_setting(
+                        kind = build_setting_kinds.linked_library,
+                        values = ["z"],
+                    ),
+                    pkginfos.new_build_setting(
+                        kind = build_setting_kinds.linked_framework,
+                        values = ["MetalKit"],
+                    ),
+                ]),
+                repo_name = _repo_name,
+                swift_src_info = pkginfos.new_swift_src_info(),
+            ),
+        ],
+    )
+    build_file = _target_build_file(pkg_info, "SwiftLinkerTarget")
+    decl = _assert_decl(env, build_file, "SwiftLinkerTarget.rspm.__impl", "swift_library")
+
+    # `swift_library.linkopts` is not tokenized, so the framework reaches ld as one argument.
+    asserts.equals(
+        env,
+        """\
+[
+    "-lz",
+    "-Wl,-framework,MetalKit",
+]""",
+        scg.to_starlark(decl.attrs["linkopts"]),
+    )
+    return unittest.end(env)
+
+swift_target_linker_settings_test = unittest.make(_swift_target_linker_settings_test)
+
 def swiftpkg_build_files_test_suite():
     return unittest.suite(
         "swiftpkg_build_files_tests",
@@ -3242,4 +3291,5 @@ def swiftpkg_build_files_test_suite():
         product_generation_test,
         license_generation_test,
         module_aliases_test,
+        swift_target_linker_settings_test,
     )

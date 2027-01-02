@@ -28,7 +28,7 @@ def _new_for_target(repository_ctx, pkg_ctx, target, artifact_infos = []):
     if target.module_type == module_types.clang:
         return _clang_target_build_file(repository_ctx, pkg_ctx, target)
     elif target.module_type == module_types.swift:
-        return _swift_target_build_file(repository_ctx, pkg_ctx, target)
+        return _swift_target_build_file(pkg_ctx, target)
     elif target.module_type == module_types.system_library:
         return _system_library_build_file(repository_ctx, pkg_ctx, target)
     elif target.module_type == module_types.binary:
@@ -75,7 +75,7 @@ def _new_for_header_symlinks(pkg_ctx):
 
 # MARK: - Swift Target
 
-def _swift_target_build_file(repository_ctx, pkg_ctx, target):
+def _swift_target_build_file(pkg_ctx, target):
     if target.swift_src_info == None:
         fail("Expected a `swift_src_info`. name: ", target.name)
 
@@ -278,8 +278,28 @@ def _swift_target_build_file(repository_ctx, pkg_ctx, target):
             bzl_selects.new_from_build_setting(bs)
             for bs in target.linker_settings.linked_libraries
         ]))
+
+        # A Swift target's `.linkedFramework` settings were parsed and then dropped here, while
+        # the Clang path emitted them, so a binary SDK's frameworks reached no consumer's link line.
+        linkopts.extend(lists.flatten([
+            bzl_selects.new_from_build_setting(bs)
+            for bs in target.linker_settings.linked_frameworks
+        ]))
     if linkopts:
-        attrs["linkopts"] = _starlarkify_clang_attrs(repository_ctx, {"linkopts": linkopts})["linkopts"]
+        # Bazel tokenizes `cc_library.linkopts` but not `swift_library.linkopts`, so the clang
+        # spelling `-framework Foo` arrives as one argument and clang rejects it. Hand the pair
+        # to ld instead.
+        attrs["linkopts"] = bzl_selects.to_starlark(
+            linkopts,
+            kind_handlers = {
+                _condition_kinds.linked_library: bzl_selects.new_kind_handler(
+                    transform = lambda ll: "-l{}".format(ll),
+                ),
+                _condition_kinds.linked_framework: bzl_selects.new_kind_handler(
+                    transform = lambda f: "-Wl,-framework,{}".format(f),
+                ),
+            },
+        )
 
     if target.resources:
         swift_apple_res_bundle_info = _apple_resource_bundle_for_swift(
