@@ -6,8 +6,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/pointfreeco/swift-case-paths",
       "state" : {
-        "revision" : "8cf1baa777366e5f4bf911a5fb653da5a7b121f2",
-        "version" : "1.11.0"
+        "revision" : "62b28ae0c444549f8a9ea398fbe3d809937737e8",
+        "version" : "1.11.1"
       }
     },
     {
@@ -24,8 +24,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/pointfreeco/swift-parsing",
       "state" : {
-        "revision" : "205244089b86fbdd7cecde88d44e59cd9d619d46",
-        "version" : "0.15.4"
+        "revision" : "4ddf6648590ed9980355ca12a051feae97153532",
+        "version" : "0.16.0"
       }
     },
     {

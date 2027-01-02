@@ -1,9 +1,10 @@
 """Rule implementation for `objc_resource_bundle_accessor`."""
 
 def _objc_resource_bundle_accessor_hdr_impl(ctx):
-    accessor_hdr = ctx.actions.declare_file("{}_ObjcResourceBundleAccessor.h".format(
-        ctx.label.name,
-    ))
+    # Xcode's name, so sources can import "resource_bundle_accessor.h".
+    accessor_hdr = ctx.actions.declare_file(
+        "{}/resource_bundle_accessor.h".format(ctx.label.name),
+    )
     ctx.actions.expand_template(
         template = ctx.file._hdr_template,
         output = accessor_hdr,

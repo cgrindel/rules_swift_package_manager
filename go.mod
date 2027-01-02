@@ -10,12 +10,12 @@ toolchain go1.27.5
 require (
 	github.com/bazelbuild/bazel-gazelle v0.50.0
 	github.com/bazelbuild/buildtools v0.0.0-20250930140053-2eb4fccefb52
-	github.com/creasty/defaults v1.11.0
+	github.com/creasty/defaults v1.11.1
 	github.com/deckarep/golang-set/v3 v3.0.0
 	github.com/spf13/cobra v1.10.2
 	github.com/stretchr/testify v1.12.1
-	golang.org/x/exp v0.0.0-20261214193729-c46b427933ef
-	golang.org/x/text v0.44.0
+	golang.org/x/exp v0.0.0-20261221221335-b60be12c2001
+	golang.org/x/text v0.45.0
 	gopkg.in/yaml.v3 v3.0.1
 )
 
